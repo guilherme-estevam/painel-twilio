@@ -48,6 +48,8 @@ Os JSON dos workflows n8n não foram publicados, porque carregam credenciais, o 
 
 ## Decisões de cálculo
 
+- **Fila ao fechamento**: clientes na fila às 20h00 em ponto (a operação vai das 8h às 20h todos os dias), seguidos pelos eventos da API da Twilio até o fim do dia seguinte: desistiram (saíram sem atendimento), atendidos depois das 20h ou ficaram para o dia seguinte (atendidos na abertura). No chat a tarefa é a mesma de um dia para o outro; o warehouse registra a conversa de novo no dia do atendimento, por isso essa conta vem da API.
+
 - **Receptivo (chat)**: NS = atendidas em até 3 min ÷ entradas (meta de 80%), TMA com meta de 25 min e sem TPA; pessoas necessárias pelo Erlang C com 27 min por conversa e até 3 conversas simultâneas (9 min efetivos), espera média de até 15 min e ocupação de até 87%.
 
 - Métricas de fila e nível de serviço contam na **hora em que o cliente entrou**; a produção do agente conta na hora do atendimento.
