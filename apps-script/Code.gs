@@ -1054,7 +1054,7 @@ function getPessoas(emailsJson, dataISO) {
   var emails = JSON.parse(emailsJson || '[]'); if (!emails.length) return '{}';
   return JSON.stringify(classificarPessoas_(emails, String(dataISO || isoData_(new Date()))));
 }
-// 25/10: a fila de Retenção é receptiva → aba Receptivo, depois de Pós Pagamento e Cartões (roda uma vez)
+// 25/10: a fila de Retenção é receptiva → aba Receptivo, depois de Pós-venda e Cartões (roda uma vez)
 function migrarRetencao_() {
   var pr = PropertiesService.getScriptProperties(); if (pr.getProperty('mig_retencao_v1')) return;
   var K = 'RETENCAO - RECEPTIVO - PRODUTO A - RETENCAO', mapa = getMapa_(), maxOrd = 0, achou = false;
@@ -1463,7 +1463,7 @@ function csatVozJuntar_(rows, de, ate, filtroAg) {
    TwilioTempos nos dias fechados); fila, NS, TMA e TPA das abas da API do Painel Twilio; previsão versionada (prev_demanda).
    A aderência usa a mesma regra da tela de Aderência do Painel de Escalas (dayAdherence / apAdEsc / apPosJan). */
 var COL_PREV = ['data', 'hora', 'volume', 'versao', 'gerada_em', 'descricao', 'registrado_em'];
-var DNS_FILA = 'PRODUTO A - 0800', DNS_GRUPOS = { 'Disponível': 'available', 'Assíncrono': 'available', 'Pós': 'operational', 'Treinamento': 'operational', 'Feedback': 'operational', 'Almoço': 'personal', 'Banheiro': 'personal', 'Lanche': 'personal', 'Offline': 'offline' };
+var DNS_FILA = 'PRODUTO A - 0800', DNS_FILA_REC = 'SERVICE - RECEPTIVO - POS VENDA - GERAL', DNS_GRUPOS = { 'Disponível': 'available', 'Assíncrono': 'available', 'Pós': 'operational', 'Treinamento': 'operational', 'Feedback': 'operational', 'Almoço': 'personal', 'Banheiro': 'personal', 'Lanche': 'personal', 'Offline': 'offline' };
 function dnsHhmm_(m) { if (m == null) return null; m = Math.min(Math.floor(m), 1439); return ('0' + Math.floor(m / 60)).slice(-2) + ':' + ('0' + m % 60).slice(-2); }   // fila e status chegam na mesma rodada da API
 function dnsHm_(x) { if (!x) return null; var p = String(x).split(':'); var h = +p[0], m = +p[1] || 0; return isNaN(h) ? null : h * 60 + m; }
 function dnsIso_(v) { var s = String(v || '').trim(); var m = s.match(/^(\d{2})\/(\d{2})\/(\d{4})/); if (m) return m[3] + '-' + m[2] + '-' + m[1]; return s.slice(0, 10); }
@@ -1500,22 +1500,24 @@ function dnsDia_(ev, ent, sai, alm, J) {   // = dayAdherence do Painel de Escala
   }
   return { r: i, cls: cls };
 }
-function diagNsDia(data) {
+function diagNsDia(data, area) {
+  area = area === 'rec' ? 'rec' : '0800';   // '0800' (padrão) ou 'rec' (Receptivo · Pós-venda)
   data = dnsIso_(data);
-  var hoje = Utilities.formatDate(new Date(), 'America/Sao_Paulo', 'yyyy-MM-dd'), fechado = data < hoje, cache = CacheService.getScriptCache(), ck = 'dns7_' + data;
+  var hoje = Utilities.formatDate(new Date(), 'America/Sao_Paulo', 'yyyy-MM-dd'), fechado = data < hoje, cache = CacheService.getScriptCache(), ck = 'dns7_' + (area === 'rec' ? 'rec_' : '') + data;
   if (fechado) { var g = cache.get(ck); if (g) return JSON.parse(g); }
   var ess = SpreadsheetApp.openById(DIAG_ESC_ID), mes = data.slice(0, 7), dia = String(+data.slice(8, 10));
   var res = dnsCalcular_(data, mes, dia, fechado,
     { escalas: diagLer_(ess, 'Escalas'), pessoas: diagLer_(ess, 'Pessoas'), presencas: diagLer_(ess, 'Presencas'), afast: diagLer_(ess, 'Afastamentos'), atest: diagLer_(ess, 'AtestadosPeriodos'), feriados: diagLer_(ess, 'Feriados'), tempos: fechado ? diagLer_(ess, 'TwilioTempos_' + mes) : [] },
     { eventos: lerHist_('diag_eventos', COL_DIAGEV, function (d) { return d === data; }), blocos: lerHist_('api_blocos', COL_APIB, function (d) { return d === data; }), tma: lerHist_('api_tma', COL_ATMA, function (d) { return d === data; }),
-      tpa: lerHist_('api_tpa', COL_ATPA, function (d) { return d === data; }), o30: lerHist_('api_ocup30', COL_AOC30, function (d) { return d === data; }), prev: lerHist_('prev_demanda', COL_PREV, function (d) { return d === data; }), prod: (function () { try { return lerLinhas_('producao_agente', COL_PROD, data); } catch (e) { return []; } })() });
+      tpa: lerHist_('api_tpa', COL_ATPA, function (d) { return d === data; }), o30: lerHist_('api_ocup30', COL_AOC30, function (d) { return d === data; }), prev: lerHist_(area === 'rec' ? 'prev_demanda_rec' : 'prev_demanda', COL_PREV, function (d) { return d === data; }), area: area, prod: (function () { try { return lerLinhas_('producao_agente', COL_PROD, data); } catch (e) { return []; } })() });
   try { var ems = res.agentes.map(function (a) { return a.email; }); res.pessoas = {}; var pc = classificarPessoas_(ems, data) || {}; Object.keys(pc).forEach(function (em) { var p = pc[em] || {}; res.pessoas[em] = { nome: p.nome || '', foto: p.foto || '', coord: p.coord || '', cargo: p.funcao || '', adm: p.adm instanceof Date ? Utilities.formatDate(p.adm, 'America/Sao_Paulo', 'yyyy-MM-dd') : String(p.adm || '') }; }); } catch (e) { res.pessoas = {}; }
-  try { var rk = 'dnsrec1_' + data, rc = cache.get(rk); res.recorrencia = rc ? JSON.parse(rc) : dnsRecorrencia_(data, ess, res.agentes); if (!rc) cache.put(rk, JSON.stringify(res.recorrencia), 3600); } catch (e) { res.recorrencia = { erro: String(e && e.message || e) }; }   // atrasos dos últimos dias de escala   // nome, foto e coordenação do Headcount para todos os agentes do dia
+  try { var rk = 'dnsrec1_' + (area === 'rec' ? 'rec_' : '') + data, rc = cache.get(rk); res.recorrencia = rc ? JSON.parse(rc) : dnsRecorrencia_(data, ess, res.agentes); if (!rc) cache.put(rk, JSON.stringify(res.recorrencia), 3600); } catch (e) { res.recorrencia = { erro: String(e && e.message || e) }; }   // atrasos dos últimos dias de escala   // nome, foto e coordenação do Headcount para todos os agentes do dia
   res.gerado_em = Utilities.formatDate(new Date(), 'America/Sao_Paulo', "yyyy-MM-dd'T'HH:mm");
   if (fechado) { try { cache.put(ck, JSON.stringify(res), 1800); } catch (e) {} }
   return res;
 }
 function dnsCalcular_(data, mes, dia, fechado, E, P) {
+  var REC = P.area === 'rec', ATU = REC ? 'chat' : '0800', FILA = REC ? DNS_FILA_REC : DNS_FILA;   // 25/12/2026: mesma régua para o Receptivo (atuação Chat, fila Pós-venda)
   var low = function (s) { return String(s || '').trim().toLowerCase(); };
   var AREA = { '0800': '0800', chat: 'Chat', ass: 'Assíncrono', ges: 'Trabalho' };
   var pes = {}; dnsTab_(E.pessoas).forEach(function (r) { pes[low(r.email)] = r; });
@@ -1533,7 +1535,7 @@ function dnsCalcular_(data, mes, dia, fechado, E, P) {
   if (fonte === 'consolidado' && !fechado) fonte = 'api';
   var semStatus = !Object.keys(ev).length;   // os status do dia ainda não chegaram: ninguém vira ausente por falta de dado
   var atu30 = {}; P.o30.forEach(function (r) { if ((+r.disp || 0) > 0) atu30[low(r.agente) + '|' + (+r.blk)] = +r.v === 1 ? '0800' : (+r.r === 1 ? 'chat' : null); });
-  var tpaH = {}; P.tpa.forEach(function (r) { var k = low(r.agente) + '|' + (+r.hr); var x = tpaH[k] || (tpaH[k] = [0, 0]); x[0] += +r.n || 0; x[1] += +r.s || 0; });
+  var tpaH = {}; (REC ? [] : P.tpa).forEach(function (r) { var k = low(r.agente) + '|' + (+r.hr); var x = tpaH[k] || (tpaH[k] = [0, 0]); x[0] += +r.n || 0; x[1] += +r.s || 0; });
   var H = {}, hh = function (h) { return H[h] || (H[h] = { h: h, esc: 0, cats: {}, agEsc: {}, agLog: {}, agDisp: {} }); };
   var add = function (h, cat, em) { var x = hh(h); x.esc++; x.cats[cat] = (x.cats[cat] || 0) + 1; x.agEsc[em] = 1; };
   var agentes = [], limites = { sem_horario: 0 };
@@ -1542,10 +1544,10 @@ function dnsCalcular_(data, mes, dia, fechado, E, P) {
     var em = low(r.email), cod = String(r.dias_publicados || '').charAt(+dia - 1); if (cod !== 'T') return;
     var atu; try { atu = JSON.parse(r.atuacao_publicada); } catch (e) { return; }
     var x = (atu.d || {})[dia]; if (!x) { limites.sem_horario++; return; }
-    var blocos = x[3] || []; if (!blocos.some(function (b) { return b[0] === '0800'; })) return;
+    var blocos = x[3] || []; if (!blocos.some(function (b) { return b[0] === ATU; })) return;
     var p = pes[em] || {}, ex = exc[em] || (/^(FOLGA|FERIAS|LICENCA|COMPENSA)$/.test(pres[em] || '') ? pres[em] : null) || (feriado ? 'FERIADO' : null);
     var motivo = atest[em] || pres[em] === 'ATESTADO' ? 'Atestado' : 'Falta injustificada';   // vale o login na Twilio: sem nenhum tempo no dia é ausência, mesmo com presença marcada no painel
-    var ag = { email: em, nome: p.nome || em, entrada: x[0], saida: x[2], almoco: x[1], trechos: blocos.filter(function (b) { return b[0] === '0800'; }).map(function (b) { return b[1] + '–' + b[2]; }), presenca: pres[em] || '', excecao: ex };
+    var ag = { email: em, nome: p.nome || em, entrada: x[0], saida: x[2], almoco: x[1], trechos: blocos.filter(function (b) { return b[0] === ATU; }).map(function (b) { return b[1] + '–' + b[2]; }), presenca: pres[em] || '', excecao: ex };
     if (ex) { agentes.push(ag); return; }
     var esc = { b: blocos.map(function (q) { return [AREA[q[0]] || q[0], q[1], q[2]]; }), pz: (atu.pz || {})[dia] || [] }, alm = dnsHm_(x[1]), J = dnsPosJan_(esc, alm);
     var evs = ev[em] || [], o = dnsDia_(evs, dnsHm_(x[0]), dnsHm_(x[2]), alm, J), cls = o.cls, ausente = o.r.firstIn == null;
@@ -1553,14 +1555,14 @@ function dnsCalcular_(data, mes, dia, fechado, E, P) {
     var disp1 = null; evs.forEach(function (q) { if (q.status === 'Disponível' && (q.durationMin || 0) > 0 && (disp1 == null || q.startMin < disp1)) disp1 = Math.floor(q.startMin); });   // atraso: até o primeiro Disponível (é quando o agente começa a receber atendimento)
     var lancheCota = (esc.pz || []).length * 10, fora = [], ultF = null;   // cada pausa de 10 min da escala dá 10 min de Lanche previstos no dia, em qualquer horário
     blocos.forEach(function (b) {
-      if (b[0] !== '0800') return;
+      if (b[0] !== ATU) return;
       for (var m = dnsHm_(b[1]); m < dnsHm_(b[2]); m++) {
         var c = cls[m] || ['fora', null], k = c[0], st = c[1], h = Math.floor(m / 60), cat;
         if (semStatus) cat = 'sem_status';
         else if (!ausente && disp1 != null && m >= ent && m < disp1 && !(k === 'adh' && st === 'Almoço')) cat = 'atraso';
         else if (k === 'adh') {
           if (st === 'Almoço') cat = 'almoco_previsto'; else if (st === 'Pós' || st === 'Lanche') { cat = 'pausa_prevista'; if (st === 'Lanche' && lancheCota > 0) lancheCota--; } else if (st === 'Assíncrono') cat = 'desvio_assincrono';
-          else { var a = atu30[em + '|' + Math.floor(m / 30)]; cat = a === '0800' ? 'disponivel' : (a === 'chat' ? 'desvio_chat' : 'disponivel_sem_atuacao'); }
+          else { var a = atu30[em + '|' + Math.floor(m / 30)]; cat = a === ATU ? 'disponivel' : (a ? (REC ? 'desvio_0800' : 'desvio_chat') : 'disponivel_sem_atuacao'); }
         } else if (k === 'atraso') cat = !ausente ? 'atraso' : 'ausente';
         else if (k === 'saida') cat = 'saida'; else if (k === 'offline') cat = 'offline'; else if (k === 'almoco') cat = 'almoco_fora';
         else if (k === 'pausa') {
@@ -1585,12 +1587,12 @@ function dnsCalcular_(data, mes, dia, fechado, E, P) {
   });
   // demanda real, NS, TMA e TPA (as mesmas abas e regras do painel)
   var dem = {};
-  P.blocos.forEach(function (r) { if (r.fila_key !== DNS_FILA) return; var h = Math.floor(+r.blk / 2), x = dem[h] || (dem[h] = { entradas: 0, base: 0, ate20: 0, ate5: 0, atendidas: 0, desist: 0, tma_s: 0, tma_n: 0, tpa_s: 0, tpa_n: 0 });
-    x.entradas += +r.entradas || 0; x.base += (+r.entradas || 0) - (+r.ab_curto || 0); x.ate20 += +r.ate20 || 0; x.ate5 += +r.ate5min || 0; x.atendidas += +r.atendidas || 0; x.desist += (+r.abandonos || 0) - (+r.ab_curto || 0); });
-  P.tma.forEach(function (r) { if (r.fila_key !== DNS_FILA) return; var x = dem[Math.floor(+r.blk / 2)]; if (x) { x.tma_s += +r.tma_soma || 0; x.tma_n += +r.tma_n || 0; } });
-  P.tpa.forEach(function (r) { var x = dem[+r.hr]; if (x) { x.tpa_s += +r.s || 0; x.tpa_n += +r.n || 0; } });
-  var agT = {}; (P.prod || []).forEach(function (r) { if (r.fila_key !== DNS_FILA) return; var em = low(r.agente), x = agT[em] || (agT[em] = { email: em, lig: 0, tma_s: 0, tma_n: 0, tpa_s: 0, tpa_n: 0 }); x.lig += +r.atendidas || 0; x.tma_s += +r.tma_soma || 0; x.tma_n += +(r.tma_n || r.atendidas) || 0; });
-  P.tpa.forEach(function (r) { var em = low(r.agente), x = agT[em] || (agT[em] = { email: em, lig: 0, tma_s: 0, tma_n: 0, tpa_s: 0, tpa_n: 0 }); x.tpa_s += +r.s || 0; x.tpa_n += +r.n || 0; });   // TMA (produção por agente) e TPA (eventos) por agente no 0800
+  P.blocos.forEach(function (r) { if (r.fila_key !== FILA) return; var h = Math.floor(+r.blk / 2), x = dem[h] || (dem[h] = { entradas: 0, base: 0, ate20: 0, ate5: 0, atendidas: 0, desist: 0, tma_s: 0, tma_n: 0, tpa_s: 0, tpa_n: 0 });
+    x.entradas += +r.entradas || 0; x.base += (+r.entradas || 0) - (+r.ab_curto || 0); x.ate20 += +(REC ? r.ate3min : r.ate20) || 0; x.ate5 += +(REC ? r.ate10min : r.ate5min) || 0; x.atendidas += +r.atendidas || 0; x.desist += (+r.abandonos || 0) - (+r.ab_curto || 0); });
+  P.tma.forEach(function (r) { if (r.fila_key !== FILA) return; var x = dem[Math.floor(+r.blk / 2)]; if (x) { x.tma_s += +r.tma_soma || 0; x.tma_n += +r.tma_n || 0; } });
+  (REC ? [] : P.tpa).forEach(function (r) { var x = dem[+r.hr]; if (x) { x.tpa_s += +r.s || 0; x.tpa_n += +r.n || 0; } });
+  var agT = {}; (P.prod || []).forEach(function (r) { if (r.fila_key !== FILA) return; var em = low(r.agente), x = agT[em] || (agT[em] = { email: em, lig: 0, tma_s: 0, tma_n: 0, tpa_s: 0, tpa_n: 0 }); x.lig += +r.atendidas || 0; x.tma_s += +r.tma_soma || 0; x.tma_n += +(r.tma_n || r.atendidas) || 0; });
+  (REC ? [] : P.tpa).forEach(function (r) { var em = low(r.agente), x = agT[em] || (agT[em] = { email: em, lig: 0, tma_s: 0, tma_n: 0, tpa_s: 0, tpa_n: 0 }); x.tpa_s += +r.s || 0; x.tpa_n += +r.n || 0; });   // TMA (produção por agente) e TPA (eventos) por agente no 0800
   // previsão: todas as versões; a de referência é a última gerada ANTES do início do dia (data desconhecida = anterior a todas)
   var vers = {}; P.prev.forEach(function (r) { var v = String(r.versao); var x = vers[v] || (vers[v] = { versao: v, gerada_em: String(r.gerada_em || ''), descricao: String(r.descricao || ''), horas: {} }); x.horas[+r.hora] = +r.volume || 0; });
   var lista = Object.keys(vers).map(function (k) { return vers[k]; }).sort(function (a, b) { return (a.gerada_em || '0').localeCompare(b.gerada_em || '0'); });
@@ -1598,7 +1600,7 @@ function dnsCalcular_(data, mes, dia, fechado, E, P) {
   // agentes na fila do 0800 pela API (eventos marcados com |v = skill do 0800 naquele trecho): minutos em Disponível ou Pós
   var LOGV = {}, temV = false;
   Object.keys(evA).forEach(function (em) { (evA[em] || []).forEach(function (x) {
-    if (!x.v) return; temV = true;
+    if (x.v) { temV = true; if (REC) return; } else if (!REC) return;   /* Receptivo: no chat = Disponível ou Pós sem a skill do 0800 */
     if (x.status !== 'Disponível' && x.status !== 'Pós') return;
     var a = x.startMin, b = x.startMin + (x.durationMin || 0);
     for (var hh = Math.floor(a / 60); hh * 60 < b; hh++) { var mm = Math.min(b, hh * 60 + 60) - Math.max(a, hh * 60); if (mm <= 0) continue; var lo = LOGV[hh] || (LOGV[hh] = { min: 0, ag: {} }); lo.min += mm; lo.ag[em] = (lo.ag[em] || 0) + mm; }
@@ -1612,11 +1614,11 @@ function dnsCalcular_(data, mes, dia, fechado, E, P) {
       ag_log_med: (!temV || ate == null || h * 60 >= ate) ? null : Math.round(((LOGV[h] || {}).min || 0) / Math.max(1, Math.min(60, ate - h * 60)) * 10) / 10,
       ag_log_qtd: (!temV || ate == null || h * 60 >= ate) ? null : Object.keys((LOGV[h] || {}).ag || {}).filter(function (e) { return LOGV[h].ag[e] >= 1; }).length });
   }
-  return { data: data, fila: DNS_FILA, fonte_status: fonte, status_ate: dnsHhmm_(ate), demanda_ate: dnsHhmm_(ate), sem_status: semStatus, previsao: { referencia: ref, versoes: lista }, horas: horas, agentes: agentes, limites: limites, tempos_agente: Object.keys(agT).map(function (k) { return agT[k]; }), fonte_detalhe: { consolidado: nC, api: nA } };
+  return { data: data, area: REC ? 'rec' : '0800', fila: FILA, fonte_status: fonte, status_ate: dnsHhmm_(ate), demanda_ate: dnsHhmm_(ate), sem_status: semStatus, previsao: { referencia: ref, versoes: lista }, horas: horas, agentes: agentes, limites: limites, tempos_agente: Object.keys(agT).map(function (k) { return agT[k]; }), fonte_detalhe: { consolidado: nC, api: nA } };
 }
 /* versões da previsão: cada linha (data, hora, versão) entra uma vez só; uma versão nova nunca sobrescreve a anterior */
 function dnsSalvarPrevisao_(b) {
-  var sh = histAba_('prev_demanda', COL_PREV), ex = {}, n = sh.getLastRow();
+  var sh = histAba_(b.area === 'rec' ? 'prev_demanda_rec' : 'prev_demanda', COL_PREV), ex = {}, n = sh.getLastRow();
   if (n > 1) sh.getRange(2, 1, n - 1, 4).getValues().forEach(function (r) { ex[(r[0] instanceof Date ? isoData_(r[0]) : String(r[0])) + '|' + (+r[1]) + '|' + String(r[3])] = 1; });
   var agora = Utilities.formatDate(new Date(), 'America/Sao_Paulo', "yyyy-MM-dd'T'HH:mm"), v = String(b.versao || '');
   if (!v) return { ok: false, erro: 'versão obrigatória' };
@@ -1805,16 +1807,18 @@ function salvarProdAsync_(body) {
 function getIdleProd(data) {
   data = String(data || '').slice(0, 10);
   var ler = function (nome, cols) { var sh = SpreadsheetApp.openById(HIST_SS_ID).getSheetByName(nome); if (!sh || sh.getLastRow() < 2) return []; return sh.getRange(2, 1, sh.getLastRow() - 1, cols.length).getValues().filter(function (r) { var d = r[0] instanceof Date ? Utilities.formatDate(r[0], 'America/Sao_Paulo', 'yyyy-MM-dd') : String(r[0]).slice(0, 10); return d === data; }); };
-  var IV = {}, R = {};
-  ler('idle_iv', COL_IDLE).forEach(function (r) { try { IV[String(r[1])] = JSON.parse(r[2]); } catch (e) {} });
+  var IV = {}, R = {}, prodAte = -1, idleAte = -1;
+  ler('idle_iv', COL_IDLE).forEach(function (r) { try { IV[String(r[1])] = JSON.parse(r[2]); IV[String(r[1])].forEach(function (x) { if (x[1] > idleAte) idleAte = x[1]; }); } catch (e) {} });
   ler('prod_async', COL_PRODA).forEach(function (r) {
     var ag = String(r[1]), hs = []; try { hs = JSON.parse(r[2]); } catch (e) {}
-    var iv = IV[ag] || [], n = 0; hs.forEach(function (s) { for (var i = 0; i < iv.length; i++) { if (s >= iv[i][0] && s < iv[i][1]) { n++; break; } } });
-    var m = {}; hs.forEach(function (s) { var k = Math.floor(s / 1800); m[k] = (m[k] || 0) + 1; });   // tickets por meia hora (gráfico de ocupação)
+    var iv = IV[ag] || [], n = 0, m = {};
+    hs.forEach(function (s) { if (s > prodAte) prodAte = s; for (var i = 0; i < iv.length; i++) { if (s >= iv[i][0] && s < iv[i][1]) { n++; var k = Math.floor(s / 1800); m[k] = (m[k] || 0) + 1; break; } } });   // m: tickets no Idle por meia hora (a mesma regra da coluna No Assíncrono)
     R[ag] = { n: n, tot: hs.length, m: m };
   });
   Object.keys(IV).forEach(function (ag) { var s = 0; IV[ag].forEach(function (x) { s += Math.max(0, x[1] - x[0]); }); var o = R[ag] || (R[ag] = { n: 0, tot: 0 }); o.idle_s = s; });
-  return JSON.stringify({ data: data, ag: R, temIdle: Object.keys(IV).length > 0, temProd: Object.keys(R).some(function (k) { return R[k].tot > 0; }) });
+  return JSON.stringify({ data: data, ag: R, temIdle: Object.keys(IV).length > 0, prodAte: prodAte, idleAte: idleAte,   /* segundos do dia: até onde vão os tickets (Databricks) e o Idle (API) */ temProd: Object.keys(R).some(function (k) { return R[k].tot > 0; }) });
 }
+
+
 
 

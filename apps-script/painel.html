@@ -81,7 +81,10 @@ body.dark select{color-scheme:dark}
  .mv-heat{display:grid;grid-template-columns:minmax(150px,1.6fr) repeat(var(--n),minmax(0,1fr));gap:3px;font-size:10.5px} .mv-hh{text-align:center;color:var(--mut);font-weight:700;padding-bottom:2px} .mv-hm{display:flex;align-items:center;gap:6px;color:var(--n2);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-right:6px} .mv-hm i{width:8px;height:8px;border-radius:2px;flex:none}
  .mv-hc{height:24px;border-radius:5px;display:flex;align-items:center;justify-content:center;font-weight:700;color:#0f172a;font-variant-numeric:tabular-nums;opacity:0;animation:mvHc .35s var(--mo-ease) forwards;animation-delay:var(--d,0ms);transition:transform .12s ease,box-shadow .12s ease} .mv-hc.z{background:var(--bg-soft)} .mv-hc:hover{transform:scale(1.12);box-shadow:0 3px 10px rgba(15,23,42,.18);position:relative;z-index:1}
  .mv-rk{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:6px;font-size:10.5px;font-weight:800;color:#fff;background:var(--c)}
- .mv-anel-t b{font-size:17px;letter-spacing:-.02em} #hdia-mot .mv-dia-hd{display:flex;align-items:center;justify-content:space-between;gap:20px;margin-bottom:12px;padding-bottom:12px;border-bottom:1px dashed var(--bdr)} #hdia-mot .mv-dia-s{font-size:11.5px;line-height:1.5;max-width:520px} .mvd-sum{display:flex;align-items:center;gap:14px;flex:none} .mvd-leg{display:grid;gap:4px;min-width:210px} .mvd-r{display:grid;grid-template-columns:1fr auto 38px;align-items:center;gap:10px;font-size:12px;color:var(--mut)} .mvd-r span{display:flex;align-items:center;gap:7px} .mvd-r i{width:9px;height:9px;border-radius:3px;flex:none} .mvd-r b{color:var(--n2);font-variant-numeric:tabular-nums;text-align:right} .mvd-r em{font-style:normal;font-size:11px;text-align:right;font-variant-numeric:tabular-nums} .mvd-tot{padding-bottom:4px;margin-bottom:2px;border-bottom:1px solid var(--bdr)} .mvd-tot span{font-weight:700;color:var(--n2)} .mvd-tot b{font-size:15px} @media (max-width:900px){#hdia-mot .mv-dia-hd{flex-direction:column;align-items:flex-start}} .idp-n{font-weight:700;color:var(--n2);font-variant-numeric:tabular-nums} .idp-r{display:inline-block;padding:2px 8px;border-radius:999px;background:var(--bg-soft);color:var(--n2);font-weight:700;font-variant-numeric:tabular-nums} .idp-r small{font-size:10px;font-weight:600;margin-left:1px;color:var(--mut)} .idp-n.z,.idp-r.z{color:var(--mut);background:none;font-weight:600} #prod-tbl thead th,.hd-prod thead th{vertical-align:middle !important;transition:background .15s ease} #prod-tbl thead th.srt-ok:hover,.hd-prod thead th.srt-ok:hover,#prod-tbl thead th[aria-sort]:hover{background:var(--bg-soft,#f3f4f8)} .tw-casa-pill{display:inline-block;margin-left:6px;padding:0 6px;border-radius:999px;font-size:9.5px;font-weight:700;line-height:15px;color:var(--c);background:color-mix(in srgb,var(--c) 13%,transparent);vertical-align:1px;white-space:nowrap;text-transform:none;letter-spacing:0} .tw-wrap:has(> .hd-prod){overflow:clip !important} .tw-scroll.hd-prod{overflow:visible !important;max-height:none !important} .hd-prod thead th,#prod-tbl thead th{position:sticky;top:0;z-index:4;background:var(--bg,#fff);box-shadow:inset 0 -1px 0 var(--bdr)} .dag{border-bottom:1px dashed var(--bdr);padding-bottom:10px}
+ .mv-anel-t b{font-size:17px;letter-spacing:-.02em} #hdia-mot .mv-dia-hd{display:flex;align-items:center;justify-content:space-between;gap:20px;margin-bottom:12px;padding-bottom:12px;border-bottom:1px dashed var(--bdr)} #hdia-mot{container-type:inline-size} #hdia-mot .mvd-wrap{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px 28px;align-items:center} #hdia-mot .mvd-main{min-width:0;display:flex;flex-direction:column;gap:12px} #hdia-mot .mvd-sum{align-self:stretch;padding-left:26px;border-left:1px dashed var(--bdr)}
+@container (max-width: 900px){ #hdia-mot .mvd-wrap{grid-template-columns:minmax(0,1fr)} #hdia-mot .mvd-sum{order:-1;border-left:0;padding:0 0 12px;border-bottom:1px dashed var(--bdr);justify-content:flex-start} }
+@container (max-width: 620px){ #hdia-mot .mv-dia-grid{grid-template-columns:minmax(0,1fr)} #hdia-mot .mvd-leg{min-width:0} }
+#hdia-mot .mv-dia-s{font-size:11.5px;line-height:1.5;max-width:520px} .mvd-sum{display:flex;align-items:center;gap:14px;flex:none} .mvd-leg{display:grid;gap:4px;min-width:210px} .mvd-r{display:grid;grid-template-columns:1fr auto 38px;align-items:center;gap:10px;font-size:12px;color:var(--mut)} .mvd-r span{display:flex;align-items:center;gap:7px} .mvd-r i{width:9px;height:9px;border-radius:3px;flex:none} .mvd-r b{color:var(--n2);font-variant-numeric:tabular-nums;text-align:right} .mvd-r em{font-style:normal;font-size:11px;text-align:right;font-variant-numeric:tabular-nums} .mvd-tot{padding-bottom:4px;margin-bottom:2px;border-bottom:1px solid var(--bdr)} .mvd-tot span{font-weight:700;color:var(--n2)} .mvd-tot b{font-size:15px} @media (max-width:900px){#hdia-mot .mv-dia-hd{flex-direction:column;align-items:flex-start}} .idp-n{font-weight:700;color:var(--n2);font-variant-numeric:tabular-nums} .idp-r{display:inline-block;padding:2px 8px;border-radius:999px;background:var(--bg-soft);color:var(--n2);font-weight:700;font-variant-numeric:tabular-nums} .idp-r small{font-size:10px;font-weight:600;margin-left:1px;color:var(--mut)} .idp-n.z,.idp-r.z{color:var(--mut);background:none;font-weight:600} #prod-tbl thead th,.hd-prod thead th{vertical-align:middle !important;transition:background .15s ease} #prod-tbl thead th.srt-ok:hover,.hd-prod thead th.srt-ok:hover,#prod-tbl thead th[aria-sort]:hover{background:var(--bg-soft,#f3f4f8)} .tw-casa-pill{display:inline-block;margin-left:6px;padding:0 6px;border-radius:999px;font-size:9.5px;font-weight:700;line-height:15px;color:var(--c);background:color-mix(in srgb,var(--c) 13%,transparent);vertical-align:1px;white-space:nowrap;text-transform:none;letter-spacing:0} .tw-wrap:has(> .hd-prod){overflow:clip !important} .tw-scroll.hd-prod{overflow:visible !important;max-height:none !important} .hd-prod thead th,#prod-tbl thead th{position:sticky;top:0;z-index:4;background:var(--bg,#fff);box-shadow:inset 0 -1px 0 var(--bdr)} .dag{border-bottom:1px dashed var(--bdr);padding-bottom:10px}
  .dag-h{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:6px} .dag-h b{font-size:12.5px;font-weight:700}
  .dag-lg{display:inline-flex;align-items:center;gap:6px;color:var(--mut);font-size:11.5px} .dag-lg small{font-size:10.5px;opacity:.85}
  .dag-lg i,.dag-tip i{display:inline-block;flex:none} .dag i.g-e{width:12px;height:12px;border-radius:3px;background:rgba(100,116,139,.16);box-shadow:inset 0 0 0 1.3px rgba(100,116,139,.55)} .dag i.g-d{width:7px;height:12px;border-radius:2px;background:#2563eb} .dag i.g-l{width:14px;height:2.5px;border-radius:2px;background:#0f172a;position:relative} .dag i.g-l::after{content:'';position:absolute;right:-2px;top:-2px;width:6px;height:6px;border-radius:50%;background:#0f172a}
@@ -976,6 +979,8 @@ body.dark .dd-pop{box-shadow:0 20px 50px rgba(0,0,0,.55)}
 .oc-tk-leg span{display:inline-flex;align-items:center;gap:6px} .oc-tk-leg b{color:#be185d}
 .oc-tk-leg i.b{width:8px;height:11px;border-radius:2px;background:linear-gradient(180deg,#0891b2,#2563eb)}
 .oc-tk-leg i.l{width:16px;height:2.5px;border-radius:2px;background:#db2777;position:relative} .oc-tk-leg i.l::after{content:'';position:absolute;left:5px;top:-2.5px;width:7px;height:7px;border-radius:50%;background:var(--bg,#fff);box-shadow:inset 0 0 0 2px #db2777}
+.oc-tk-dot.pend{fill:var(--bg,#fff);stroke:#9aa3b5;stroke-dasharray:2 2} .oc-tk-txt.pend{fill:var(--mut,#8a8fa3);font-weight:600;font-size:8.5px}
+.oc-tk-pend{display:flex;gap:8px;align-items:flex-start;margin:-2px 0 8px;padding:7px 10px;border-radius:8px;background:color-mix(in srgb,#db2777 7%,transparent);border:1px dashed color-mix(in srgb,#db2777 35%,transparent);font-size:11px;line-height:1.45;color:var(--mut)} .oc-tk-pend i{flex:none;width:8px;height:8px;margin-top:4px;border-radius:50%;border:2px dashed #9aa3b5} .oc-tk-pend b{color:var(--n2)}
 .oc-tk-tip{display:flex;align-items:center;gap:7px;margin-top:6px;padding-top:6px;border-top:1px dashed var(--bdr);font-size:11.5px;color:var(--mut)} .oc-tk-tip i{width:8px;height:8px;border-radius:50%;background:#db2777} .oc-tk-tip b{margin-left:auto;color:#be185d}
 .oc-leg{display:flex;gap:14px;flex-wrap:wrap;font-size:11px;color:var(--mut)}.oc-leg i{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:5px;vertical-align:-1px}
 .oc-hb{flex-direction:column-reverse;justify-content:flex-start;cursor:default}.oc-hb i{border-radius:0}
@@ -1496,10 +1501,11 @@ function rOcupacao(aba,keys,ag){var O=ocupDados(aba); if(!O){ var oo=EST&&EST.oc
   var mini='<div class="oc-hrs">'+hs.map(function(h){var x=O.porH[h],ph=ocupPct(x),fh=ocupFaixa(ph),qh=ocupPartes(x),k=1;
       return '<div class="oc-h" onmouseenter="ocTip(event,'+h+',\''+O.area+'\')" onmousemove="ocTipMove(event)" onmouseleave="ocTipOff()"><span class="oc-hv" style="color:'+(fh?fh.c:'inherit')+'">'+(ph==null?'—':pc0(ph))+'</span><div class="oc-hb">'
         +(qh?'<i style="height:'+((qh.ret||0)*k).toFixed(1)+'%;background:'+OCUP_COR.ret+'"></i><i style="height:'+(qh.chat*k).toFixed(1)+'%;background:'+OCUP_COR.chat+'"></i><i style="height:'+(qh.voz*k).toFixed(1)+'%;background:'+OCUP_COR.voz+'"></i>':'')+'</div><span class="oc-hl">'+fhh(h)+'</span></div>';}).join('')+'</div>';
-  var tkLeg=''; try{ var TK=ocTkSerie(O); if(TK&&!TK.sem){ var tkArr=hs.map(function(h){return TK[h]||0;}), tkTot=tkArr.reduce(function(a,b){return a+b;},0);
-      hs.forEach(function(h,i){ OCUP_TIP[O.area][h]=(OCUP_TIP[O.area][h]||'')+'<div class="oc-tk-tip"><i></i>Tickets tratados no assíncrono<b>'+fm(tkArr[i])+'</b></div>'; });
+  var tkLeg=''; try{ var TK=ocTkSerie(O); if(TK&&!TK.sem){ var tkAte=TK.__ate, tkPend=hs.map(function(h){ if(tkAte==null) return 0; var ini=(typeof OCUP_MEIA!=='undefined'&&OCUP_MEIA)?h*1800:h*3600, fim=ini+((typeof OCUP_MEIA!=='undefined'&&OCUP_MEIA)?1800:3600); return ini>=tkAte?2:(fim>tkAte?1:0); }), tkArr=hs.map(function(h,i){return tkPend[i]===2?'':(TK[h]||0);}), tkTot=tkArr.reduce(function(a,b){return a+(+b||0);},0);
+      hs.forEach(function(h,i){ OCUP_TIP[O.area][h]=(OCUP_TIP[O.area][h]||'')+'<div class="oc-tk-tip"><i></i>Tickets no assíncrono durante o Idle<b>'+(tkPend[i]===2?'aguardando dados':fm(tkArr[i])+(tkPend[i]===1?' (parcial)':''))+'</b></div>'; });
       mini=mini.replace('<div class="oc-hrs">','<div class="oc-hrs oc-tk" data-tk="'+tkArr.join(',')+'">');
-      tkLeg='<div class="oc-tk-leg"><span><i class="b"></i>Barras: ocupação</span><span title="Tickets que os agentes do 0800 daquela hora transferiram ou encerraram no assíncrono (mesma régua do Painel Backlog)"><i class="l"></i>Linha: tickets tratados no assíncrono · <b>'+fm(tkTot)+'</b> no dia</span></div>';
+      var tkNota=''; if(tkAte!=null&&tkPend.some(function(p){return p>0;})){ var hh=function(s){ s=Math.max(0,s); return Math.floor(s/3600)+'h'+String(Math.floor(s%3600/60)).padStart(2,'0'); }, agora=new Date(new Date().toLocaleString('en-US',{timeZone:'America/Sao_Paulo'})), prox=new Date(agora); prox.setMinutes(30,0,0); if(prox<=agora) prox.setHours(prox.getHours()+1); var proxT=prox.getHours()+'h30', pelaApi=TK.__lim==='idle'; tkNota='<div class="oc-tk-pend"><i></i><span>'+(TK.__ate>0?'Tickets no Idle conferidos até <b>'+hh(TK.__ate)+'</b>. ':'Os tickets de hoje ainda não chegaram. ')+(pelaApi?'O Idle vem da API da Twilio e atualiza de hora em hora; a próxima rodada completa as horas marcadas como <em>aguardando</em>.':'Os tickets vêm do Databricks, que atualiza depois da API: as horas marcadas como <em>aguardando</em> entram na próxima atualização, por volta das <b>'+proxT+'</b>.')+'</span></div>'; }
+      tkLeg='<div class="oc-tk-leg"><span><i class="b"></i>Barras: ocupação</span><span title="Tickets que os agentes do 0800 daquela hora transferiram ou encerraram no assíncrono enquanto estavam em Idle: a mesma regra da coluna No Assíncrono da Produção dos Agentes"><i class="l"></i>Linha: tickets no assíncrono durante o Idle · <b>'+fm(tkTot)+'</b> no dia</span></div>'+tkNota;
       setTimeout(ocTkDesenhar,30); } }catch(e){}
   var area=O.area==='0800'?'o 0800':'o Receptivo';
   return '<div class="tw-card oc-card"><div class="tw-body oc-body">'
@@ -1817,7 +1823,7 @@ function motDiaInserir(){ var b=document.getElementById('hdia-bg'); if(!b||!b.cl
     if(!C.com){ html='<div class="tw-card mv-dia" id="hdia-mot"><div class="tw-hd"><div class="tw-tt">Top Motivos do Dia</div></div><div class="tw-body tw-dim">Sem motivos guardados para este dia (os motivos começaram a ser guardados em 16/11/2026).</div></div>'; }
     else { var wd1=MOT_DIA1[C.wd], top=C.lista.slice(0,8), max=top[0].n, cov=C.total>0?C.com/C.total*100:0;
       var lin=top.map(function(x,i){ return '<div class="mv-l" style="--i:'+i+';--c:'+x.cor+'"><span class="mv-dot"></span><div class="mv-m"><div class="mv-t"><span class="mv-nm">'+esc(x.m)+'</span><b>'+fm(x.n)+'</b></div><div class="mv-s"><span class="mv-barra"><i style="width:'+Math.max(4,Math.round(x.n/max*100))+'%;background:'+x.cor+'"></i></span><span class="mv-p">'+Math.round(x.p)+'%</span>'+(x.pb!=null?'<span class="mv-nrm">normal '+Math.round(x.pb)+'%</span>':'')+motChip(x)+'</div></div></div>'; }).join('');
-      html='<div class="tw-card mv-dia" id="hdia-mot"><div class="tw-hd"><div class="tw-tt">Top Motivos do Dia</div><div class="tw-when">'+motFonte(aba)+'</div></div><div class="tw-body"><div class="mv-dia-hd"><div><div class="mv-dia-s">por que os clientes caíram na fila'+(C.temBase?' · <b>▲▼</b> quanto cada motivo pesou a mais ou a menos do que numa '+wd1+' normal (média das 4 '+MOT_DIAS[C.wd]+' anteriores)':'')+'</div></div><div class="mvd-sum">'+motAnel(cov,'#2563eb',78,Math.round(cov)+'%','com motivo')+'<div class="mvd-leg"><div class="mvd-r mvd-tot"><span>Entradas do dia</span><b>'+fm(C.total)+'</b><em></em></div><div class="mvd-r"><span><i style="background:#2563eb"></i>Com motivo</span><b>'+fm(C.com)+'</b><em>'+(C.total?Math.round(C.com/C.total*100):0)+'%</em></div><div class="mvd-r"><span><i style="background:#cbd5e1"></i>Sem motivo</span><b>'+fm(C.sem+C.semDado)+'</b><em>'+(C.total?Math.round((C.sem+C.semDado)/C.total*100):0)+'%</em></div></div></div></div><div class="mv-dia-grid">'+lin+'</div></div></div>'; } }
+      html='<div class="tw-card mv-dia" id="hdia-mot"><div class="tw-hd"><div class="tw-tt">Top Motivos do Dia</div><div class="tw-when">'+motFonte(aba)+'</div></div><div class="tw-body"><div class="mvd-wrap"><div class="mvd-main"><div class="mv-dia-s">por que os clientes caíram na fila'+(C.temBase?' · <b>▲▼</b> quanto cada motivo pesou a mais ou a menos do que numa '+wd1+' normal (média das 4 '+MOT_DIAS[C.wd]+' anteriores)':'')+'</div><div class="mv-dia-grid">'+lin+'</div></div><div class="mvd-sum">'+motAnel(cov,'#2563eb',78,Math.round(cov)+'%','com motivo')+'<div class="mvd-leg"><div class="mvd-r mvd-tot"><span>Entradas do dia</span><b>'+fm(C.total)+'</b><em></em></div><div class="mvd-r"><span><i style="background:#2563eb"></i>Com motivo</span><b>'+fm(C.com)+'</b><em>'+(C.total?Math.round(C.com/C.total*100):0)+'%</em></div><div class="mvd-r"><span><i style="background:#cbd5e1"></i>Sem motivo</span><b>'+fm(C.sem+C.semDado)+'</b><em>'+(C.total?Math.round((C.sem+C.semDado)/C.total*100):0)+'%</em></div></div></div></div></div></div>'; } }
   var cards=md.querySelector('.tw-cards'); if(cards)cards.insertAdjacentHTML('afterend',html); else { var alvo=md.children.length>1?md.children[1]:null; if(alvo)alvo.insertAdjacentHTML('afterbegin',html); else md.insertAdjacentHTML('beforeend',html); } }
 var __histDiaRenderOrig=histDiaRender; histDiaRender=function(){ var r=__histDiaRenderOrig.apply(this,arguments); try{ hdResumoAjustar(); }catch(e){ console.log('hdResumoAjustar',e); } try{ motDiaInserir(); }catch(e){} return r; };
 
@@ -1973,7 +1979,7 @@ function rNsChart(aba,keys,ag,suf){ if(typeof dnsGuardaNs==='function')dnsGuarda
   var voz=!!ABA_VOZ[aba], hs=((ag.ctx&&ag.ctx.hrs)||HRS).filter(function(h){return ag.porHora[h];});
   while(hs.length&&ag.porHora[hs[hs.length-1]].entradas===0)hs.pop();
   if(!hs.length)return '<div class="tw-chart"><div class="tw-empty">Sem entradas até agora.</div></div>';
-  var hd='<div class="tw-chart-hd"><b>'+(typeof DIAG_ON!=='undefined'&&DIAG_ON&&aba==='0800'?'NS e Demanda por Hora':'Faixas de espera por hora')+'</b><span>'+(voz?'% das entradas de cada hora · no topo, o NS 20s · linha tracejada = meta de 80%':'% das entradas de cada hora · no topo, o % atendido (chat sem meta de NS)')+' · passe o mouse para ver os números</span></div>';
+  var hd='<div class="tw-chart-hd"><b>'+(typeof DIAG_ON!=='undefined'&&DIAG_ON&&(aba==='0800'||aba==='Receptivo')?'NS e Demanda por Hora':'Faixas de espera por hora')+'</b><span>'+(voz?'% das entradas de cada hora · no topo, o NS 20s · linha tracejada = meta de 80%':(aba==='Receptivo'&&typeof DIAG_ON!=='undefined'&&DIAG_ON?'% das entradas de cada hora · no topo, o % atendido em até 3 min · meta de 80%':'% das entradas de cada hora · no topo, o % atendido (chat sem meta de NS)'))+' · passe o mouse para ver os números</span></div>';
   var temAg=hs.some(function(h){return ag.porHora[h].aguardando>0;}), temPc=hs.some(function(h){return ag.porHora[h].parcial;});
   var leg='<div class="tw-leg">'+nsFaixas(ag.dia,(voz||aba==='Receptivo')).map(function(f){return '<span><i style="background:'+corFx(f[0])+'"></i>'+f[4]+'</span>';}).join('')
     +(temAg?'<span><i style="background:#9aa3b5"></i>Aguardando</span>':'')+(voz?'<span><i class="ln-meta"></i>meta 80% em até 20s</span>':'')+(temPc?'<span>* hora parcial (barra mais clara)</span>':'')+'<span>embaixo: entradas de cada hora</span></div>';
@@ -2226,10 +2232,10 @@ function lstRe(){if(CONV_CACHE[LST.data])lstRender(CONV_CACHE[LST.data]);}
 function lstAgs(c){return String(c.agentes||'').split(',').map(function(e){return e.trim().toLowerCase();}).filter(Boolean).map(function(e){return e.indexOf('@')>0?e:e+'@exemplo.com';});}
 function lstSetSit(s){LST.sit=s;if(CONV_CACHE[LST.data])lstRender(CONV_CACHE[LST.data]);}
 function lstBuscar(v){LST.q=v;if(CONV_CACHE[LST.data])lstRender(CONV_CACHE[LST.data]);}
-function nomeCurto(key){ // "SERVICE - RECEPTIVO - POS VENDA - GERAL" -> "Pós Pagamento"
+function nomeCurto(key){ // "SERVICE - RECEPTIVO - POS VENDA - GERAL" -> "Pós-venda"
   var n=String(nomeFila(key)||key), up=n.toUpperCase(); if(up==='PRODUTO A - 0800')return '0800';
   var drop={SERVICE:1,RECEPTIVO:1,ATIVO:1,GERAL:1,'':1}, vistos={}, seg=up.split(/\s*-\s*/).filter(function(s){s=s.trim();if(drop[s]||vistos[s])return false;vistos[s]=1;return true;});
-  if(!seg.length)return n; var D={'POS VENDA':'Pós Pagamento','CARTOES':'Cartões','RETENCAO':'Retenção','PRODUTO B':'Produto B. Privado','EMPREGADORES':'Empregadores','CONFERENCIA':'Conferência','AVALIACAO':'Avaliação','PREVENCAO A FRAUDE':'Prevenção a Fraude','OUVIDORIA':'Ouvidoria'};
+  if(!seg.length)return n; var D={'POS VENDA':'Pós-venda','CARTOES':'Cartões','RETENCAO':'Retenção','PRODUTO B':'Produto B. Privado','EMPREGADORES':'Empregadores','CONFERENCIA':'Conferência','AVALIACAO':'Avaliação','PREVENCAO A FRAUDE':'Prevenção a Fraude','OUVIDORIA':'Ouvidoria'};
   return seg.map(function(s){s=s.trim();return D[s]||s.toLowerCase().replace(/(^|\s)\S/g,function(c){return c.toUpperCase();}).replace(/\bVoc\b/,'VOC');}).join(' · ');
 }
 function lstRender(rows){
@@ -4745,10 +4751,10 @@ function dnsCasa(adm) {      // tempo de casa a partir da admissão (dd/mm/aaaa 
 function dnsPes(a) { var em = String(a.email || '').toLowerCase(), p0 = (DNS.pes && DNS.pes[em]) || {}, p1 = (typeof PESSOAS !== 'undefined' && PESSOAS && PESSOAS[em]) || {}, p = { nome: p0.nome || p1.nome, foto: p0.foto || p1.foto, coord: p0.coord || p1.coord, cargo: p0.cargo || p1.cargo || '', adm: p0.adm || '' }; return { nome: dnsNome(p.nome || a.nome || a.email), foto: p.foto || '', coord: p.coord ? dnsNome(String(p.coord).split(' ')[0]) : '', cargo: p.cargo ? dnsNome(p.cargo).replace(/\bN(\d)\b/i, 'N$1') : '', casa: dnsCasa(p.adm) }; }
 function dnsAv(a, g) { var p = dnsPes(a), ini = p.nome.split(' ').filter(function (w) { return w && !/^(da|de|do|das|dos|e)$/i.test(w); }).slice(0, 2).map(function (s) { return s.charAt(0); }).join('');
   return '<span class="dns-av' + (g ? ' g' : '') + '">' + dnsEsc(ini) + (/^https:\/\//.test(p.foto) ? '<img src="' + dnsEsc(p.foto) + '" alt="" referrerpolicy="no-referrer" onerror="this.remove()">' : '') + '</span>'; }
-function dnsQuem(a, extra) { var p = dnsPes(a); return '<div class="dns-quem">' + dnsAv(a) + '<div><b>' + dnsEsc(p.nome) + '</b><small>' + dnsEsc([p.cargo, p.casa, p.coord ? 'Coord. ' + p.coord : ''].filter(Boolean).join(' · ')) + '</small><small>' + dnsEsc([(a.trechos || []).length ? '0800 ' + a.trechos.join(', ') : ''].filter(Boolean).join(' · ')) + (extra ? ((a.trechos || []).length ? ' · ' : '') + extra : '') + '</small></div></div>'; }
+function dnsQuem(a, extra) { var p = dnsPes(a); return '<div class="dns-quem">' + dnsAv(a) + '<div><b>' + dnsEsc(p.nome) + '</b><small>' + dnsEsc([p.cargo, p.casa, p.coord ? 'Coord. ' + p.coord : ''].filter(Boolean).join(' · ')) + '</small><small>' + dnsEsc([(a.trechos || []).length ? (DNS.A === 'rec' ? 'Chat ' : '0800 ') + a.trechos.join(', ') : ''].filter(Boolean).join(' · ')) + (extra ? ((a.trechos || []).length ? ' · ' : '') + extra : '') + '</small></div></div>'; }
 function dnsErlang(n, lam, aht, t) { var a = lam * aht / 3600; if (n <= a) return 0; var B = 1; for (var k = 1; k <= n; k++) B = a * B / (k + a * B); var C = n * B / (n - a * (1 - B)); return 1 - C * Math.exp(-(n - a) * t / aht); }
 /* pessoas atendendo necessárias (régua da previsão de capacity): 80% em 20 s, 99% em 5 min, ocupação até 87%, 8 min por ligação */
-function dnsNecessarias(lam) { if (!lam) return 0; var a = lam * DNS.META.aht / 3600, n = Math.max(1, Math.ceil(a / 0.87)); while (n < 400) { if (n > a && dnsErlang(n, lam, DNS.META.aht, 20) >= 0.8 && dnsErlang(n, lam, DNS.META.aht, 300) >= 0.99 && a / n <= 0.87) return n; n++; } return n; }
+function dnsNecessarias(lam) { if (!lam) return 0; if (DNS.A === 'rec') return dnsNecRec(lam); var a = lam * DNS.META.aht / 3600, n = Math.max(1, Math.ceil(a / 0.87)); while (n < 400) { if (n > a && dnsErlang(n, lam, DNS.META.aht, 20) >= 0.8 && dnsErlang(n, lam, DNS.META.aht, 300) >= 0.99 && a / n <= 0.87) return n; n++; } return n; }
 var DNS_FAT = [
   { k: 'volume', nome: 'Demanda acima do previsto', lado: 'dem', cor: 'var(--dns-f1)' },
   { k: 'tma', nome: 'TMA acima de 7:00', lado: 'dem', cor: 'var(--dns-f2)' },
@@ -4770,10 +4776,10 @@ function dnsHoras(r) {
       esc: h.pessoas_escala, log: h.pessoas_logadas, disp: h.pessoas_disponiveis, naoLog: naoLog, nec: dnsNecessarias(R), cats: c };
     o.ocup = Math.max(0, o.log - o.disp);
     o.f = { volume: P != null ? Math.max(0, (R - P) * DNS.META.aht / 3600) : null, tma: tma != null ? Math.max(0, R * (tma - DNS.META.tma * 60) / 3600) : null, tpa: tpa != null ? Math.max(0, R * (tpa - DNS.META.tpa * 60) / 3600) : null,
-      ausente: ((c.ausente || 0) + (c.vaga || 0)) / 60, atraso: (c.atraso || 0) / 60, saida: ((c.saida || 0) + (c.offline || 0)) / 60, pausa: ((c.pausa_fora || 0) + (c.almoco_fora || 0)) / 60, desvio: ((c.desvio_chat || 0) + (c.desvio_assincrono || 0)) / 60 };
+      ausente: ((c.ausente || 0) + (c.vaga || 0)) / 60, atraso: (c.atraso || 0) / 60, saida: ((c.saida || 0) + (c.offline || 0)) / 60, pausa: ((c.pausa_fora || 0) + (c.almoco_fora || 0)) / 60, desvio: ((c.desvio_chat || 0) + (c.desvio_0800 || 0) + (c.desvio_assincrono || 0)) / 60 };
     if (r.sem_status) ['ausente', 'atraso', 'saida', 'pausa', 'desvio'].forEach(function (k) { o.f[k] = null; });
     o.critica = o.fechada && o.base > 0 && o.ns != null && o.ns < DNS.META.ns;
-    o.nsEsperado = !r.sem_status && o.fechada && R && tma != null ? dnsErlang(Math.floor(o.disp), R, tma + (tpa || 0), 20) * 100 : null;
+    o.nsEsperado = !r.sem_status && o.fechada && R && tma != null ? (DNS.A === 'rec' ? dnsErlang(Math.floor(o.disp), R, tma / 3, 180) : dnsErlang(Math.floor(o.disp), R, tma + (tpa || 0), 20)) * 100 : null;
     return o;
   });
 }
@@ -4855,7 +4861,7 @@ function dnsPeriodo(p, idx, suf) {
 }
 function dnsEscopoHoras(A, esc) { return A.H.filter(function (h) { return h.fechada && (esc === 'dia' || h.h === esc); }); }
 function dnsMinAg(a, horas, cats) { var t = 0; horas.forEach(function (h) { var x = (a.horas || {})[h] || {}; cats.forEach(function (c) { t += x[c] || 0; }); }); return t; }
-var DNS_TODAS = ['ausente', 'vaga', 'atraso', 'disponivel', 'pausa_fora', 'almoco_fora', 'pausa_prevista', 'almoco_previsto', 'desvio_chat', 'desvio_assincrono', 'disponivel_sem_atuacao', 'pos_ligacao', 'pos_sem_vinculo', 'saida', 'offline', 'presente_sem_registro', 'nao_mapeado'];
+var DNS_TODAS = ['ausente', 'vaga', 'atraso', 'disponivel', 'pausa_fora', 'almoco_fora', 'pausa_prevista', 'almoco_previsto', 'desvio_chat', 'desvio_0800', 'desvio_assincrono', 'disponivel_sem_atuacao', 'pos_ligacao', 'pos_sem_vinculo', 'saida', 'offline', 'presente_sem_registro', 'nao_mapeado'];
 function dnsItens(A, esc) {      // o checklist: cada ponto compara o que aconteceu com o que se esperava
   var r = A.r, hs = dnsEscopoHoras(A, esc), um = esc !== 'dia', sem = r.sem_status, horas = hs.map(function (h) { return h.h; });
   var R = 0, P = 0, temP = false, hFalta = 0, maxF = 0; hs.forEach(function (h) { R += h.R; if (h.P != null) { P += h.P; temP = true; } var f = h.nec - h.disp; if (f > 0.5) { hFalta++; if (f > maxF) maxF = f; } });
@@ -4870,7 +4876,7 @@ function dnsItens(A, esc) {      // o checklist: cada ponto compara o que aconte
     { k: 'pes', ok: sem || !hs.length ? null : hFalta === 0, cur: 'Capacity', v: sem ? '—' : hFalta ? 'faltou ' + dnsN(maxF, 1) : 'ok', tit: 'Capacity suficiente (pessoas disponíveis)', val: sem ? 'aguardando os status dos agentes' : hFalta ? (um ? 'faltaram ' + dnsN(maxF, 1) + ' pessoas disponíveis' : 'faltou gente em ' + hFalta + ' de ' + hs.length + ' h · até ' + dnsN(maxF, 1) + ' pessoas') : 'disponíveis cobriram o necessário' },
     { k: 'aus', ok: sem ? null : aus.length === 0, cur: 'Absenteísmo', v: sem ? '—' : aus.length + ' de ' + esper.length, tit: 'Sem absenteísmo', val: sem ? 'aguardando os status dos agentes' : aus.length + ' de ' + esper.length + ' esperados no 0800' + (nAt ? ' · ' + nAt + ' com atestado' : '') },
     { k: 'atr', ok: sem ? null : atr.length === 0, cur: 'Atrasos', v: sem ? '—' : atr.length ? atr.length + ' · ' + dnsMin(atrMin) : '0', tit: 'Sem atrasos na entrada', val: sem ? 'aguardando os status dos agentes' : atr.length ? atr.length + (atr.length === 1 ? ' agente' : ' agentes') + ' · ' + dnsMin(atrMin) + ' de atraso no 0800' : 'ninguém atrasou no 0800' },
-    { k: 'tma', ok: tma == null ? null : tma <= 420, cur: 'TMA', v: dnsT(tma), tit: 'TMA dentro da meta', val: tma == null ? 'sem ligações atendidas' : dnsT(tma) + ' · meta 7:00' },
+    { k: 'tma', ok: tma == null ? null : tma <= DNS.META.tma * 60, cur: 'TMA', v: dnsT(tma), tit: 'TMA dentro da meta', val: tma == null ? 'sem ligações atendidas' : dnsT(tma) + ' · meta 7:00' },
     { k: 'tpa', ok: tpa == null ? null : tpa <= 60, cur: 'TPA', v: dnsT(tpa), tit: 'TPA dentro da meta', val: tpa == null ? 'sem ligações atendidas' : dnsT(tpa) + ' · meta 1:00' },
     { k: 'pau', ok: sem ? null : pau < Math.max(10, escMin * 0.02), cur: 'Pausas', v: sem ? '—' : dnsMin(pau), tit: 'Pausas dentro do previsto', val: sem ? 'aguardando os status dos agentes' : pau ? dnsMin(pau) + ' de pausa fora do previsto' : 'nenhuma pausa fora do previsto' }];
   return it;   // ordem fixa: fica mais fácil de ler em linha
@@ -4906,7 +4912,7 @@ function dnsLigar(suf) {         // mira compartilhada entre os dois gráficos
   box.addEventListener('mouseleave', function () { tip.hidden = true; box.querySelectorAll('.dns-hit.on').forEach(function (r) { r.classList.remove('on'); }); });
 }
 /* ---------- detalhes (modal do painel, abre por cima do Histórico) ---------- */
-function dnsModal(tt, sub, corpo) {
+function dnsModal(tt, sub, corpo) { if (DNS.A === 'rec') { tt = dnsTx(tt); sub = dnsTx(sub); corpo = dnsTx(corpo); }
   var cab = typeof mgCab === 'function' ? mgCab(tt, sub, '<button type="button" class="dns-x" onclick="dnsFechar()" aria-label="Fechar">×</button>') : '<div class="mg-head"><div><h3>' + tt + '</h3><div class="mg-sub">' + sub + '</div></div><button type="button" class="dns-x" onclick="dnsFechar()">×</button></div>';
   var html = cab + '<div class="mg-body dns-mb">' + corpo + '</div>';
   if (typeof mgAbrir === 'function') mgAbrir('dns-mod', html); else { var m = document.getElementById('dns-mod'); if (!m) { m = document.createElement('div'); m.id = 'dns-mod'; m.className = 'modal-bg mg-bg'; document.body.appendChild(m); } m.innerHTML = '<div class="modal mg-modal">' + html + '</div>'; m.classList.add('open'); }
@@ -4934,13 +4940,13 @@ function dnsTabela(cols, linhas, vazio) {      // lista de agentes com cabeçalh
 function dnsSecao(tit, sub, n, corpo) { return '<section class="dns-grp"><div class="dns-grp-h"><b>' + tit + '</b>' + (n != null ? '<span>' + n + '</span>' : '') + (sub ? '<small>' + sub + '</small>' : '') + '</div>' + corpo + '</section>'; }
 function dnsMiniC(lista) { return '<div class="dns-mini">' + lista.map(function (x) { return '<div class="' + (x[2] || '') + '"><b>' + x[1] + '</b><span>' + x[0] + '</span></div>'; }).join('') + '</div>'; }
 function dnsTipPlan(aba, h, ag) {      // planejado × real no cartão do gráfico (canto superior direito)
-  if (aba !== '0800' || typeof DIAG_ON === 'undefined' || !DIAG_ON) return '';
-  var c = DNS.cache[dnsDataNs(ag)]; if (!c) return ''; var meia = h > 23, hh = meia ? Math.floor(h / 2) : h, o = null, ph = ag.porHora || {};
+  if ((aba !== '0800' && aba !== 'Receptivo') || typeof DIAG_ON === 'undefined' || !DIAG_ON) return '';
+  dnsSetA(dnsAreaAba(aba)); var c = DNS.cache[dnsCk(dnsDataNs(ag), DNS.A)]; if (!c) return ''; var meia = h > 23, hh = meia ? Math.floor(h / 2) : h, o = null, ph = ag.porHora || {};
   (c.r.horas || []).forEach(function (x) { if (x.h === hh) o = x; }); if (!o || o.previsto == null) return '';
-  var P = o.previsto, R = meia ? ((ph[hh * 2] || {}).entradas || 0) + ((ph[hh * 2 + 1] || {}).entradas || 0) : ((ph[h] || {}).entradas || 0), dif = P ? (R / P - 1) * 100 : null;
+  var P = o.previsto, R = DNS.A === 'rec' ? ((o.demanda || {}).entradas || 0) : meia ? ((ph[hh * 2] || {}).entradas || 0) + ((ph[hh * 2 + 1] || {}).entradas || 0) : ((ph[h] || {}).entradas || 0), dif = P ? (R / P - 1) * 100 : null;
   return '<div class="dns-tipplan"><span>Planejado' + (meia ? ' da hora' : '') + '</span><b>' + dnsN(P) + '</b><span>Real' + (meia ? ' da hora' : '') + '</span><b class="' + (R <= P ? 'ok' : 'rm') + '">' + dnsN(R) + (dif != null ? ' <small>' + (dif >= 0 ? '+' : '') + dnsN(dif) + '%</small>' : '') + '</b></div>';
 }
-function dnsDet(k, suf) {
+function dnsDet(k, suf) { dnsSetA((DNS.stkA || {})[suf || '']);
   suf = suf || ''; var A = DNS.atual[suf]; if (!A) return; var r = A.r, H = A.H, ag = r.agentes, dia = r.data.split('-').reverse().join('/');
   var esc = (DNS.esc || {})[suf], um = typeof esc === 'number', hrs = um ? [esc] : H.filter(function (h) { return h.fechada; }).map(function (h) { return h.h; }), rec = um ? ' · das ' + esc + 'h às ' + (esc + 1) + 'h' : '';
   if (k === 'lig') k = 'dem';
@@ -4961,7 +4967,7 @@ function dnsDet(k, suf) {
   }
   if (k === 'prev') {
     var b = function (t, x) { return '<section class="dns-como-s"><b>' + t + '</b><p>' + x + '</p></section>'; };
-    return dnsModal('Como a Previsão Foi Feita', 'Previsão de entrantes do 0800 · dezembro/2026', '<div class="dns-acoes"><button type="button" class="dns-btn sec" onclick="dnsDet(\'dem\',\'' + suf + '\')">‹ Voltar para Demanda por Hora</button></div><div class="dns-como-g">' +
+    if (DNS.A === 'rec') return dnsModal('Como a Previsão Foi Feita', 'Previsão de entrantes do digital (Pós-venda) · dezembro/2026', dnsComoPrevRec(suf)); return dnsModal('Como a Previsão Foi Feita', 'Previsão de entrantes do 0800 · dezembro/2026', '<div class="dns-acoes"><button type="button" class="dns-btn sec" onclick="dnsDet(\'dem\',\'' + suf + '\')">‹ Voltar para Demanda por Hora</button></div><div class="dns-como-g">' +
       b('1. Dia típico (base)', 'Média de ligações que entraram no 0800 em cada dia da semana e em cada hora, de 03 a 22/11/2026, sem o feriado de 20/11. Fonte: tabela de atendimentos do Databricks (fila PRODUTO A - 0800, atendidas + abandonadas).') +
       b('2. Efeito de dezembro (v1, plano original)', 'Cada dia de dezembro recebe um fator: volume do mesmo dia de dez/2025 ÷ média de nov/2025 no mesmo dia da semana. Até 19/12, o dia equivalente é o mesmo dia da semana na mesma semana do mês; de 20 a 31/12, a mesma data (Natal e Ano-Novo). Previsão = base × fator.') +
       b('3. Revisão pelo real (v2, a partir de 05/12)', 'De 01 a 03/12 o real veio 36% acima da v1. O volume ficou 1,22 vez a base de novembro qualquer que fosse o fator de 2025. A v2 usa base × 1,22 até 13/12 e, de 14/12 em diante, base × 1,22 × (fator ÷ 1,08), mantendo o pico do meio do mês e as festas.') +
@@ -4970,9 +4976,9 @@ function dnsDet(k, suf) {
       '</div>');
   }
   if (k === 'tma' || k === 'tpa') {
-    var meta = k === 'tma' ? 420 : 60, KN = k.toUpperCase();
+    var meta = k === 'tma' ? DNS.META.tma * 60 : 60, KN = k.toUpperCase();
     var tag = (r.tempos_agente || []).map(function (x) { var n = k === 'tma' ? x.tma_n : x.tpa_n, s2 = k === 'tma' ? x.tma_s : x.tpa_s; return n ? { a: { email: x.email, trechos: [] }, v: s2 / n, n: n } : null; }).filter(Boolean).sort(function (x, y) { return y.v - x.v; });
-    var FX = k === 'tma' ? [[0, 300, 'Até 5 min', 'ok'], [300, 420, '5 a 7 min', 'ok'], [420, 600, '7 a 10 min', 'md'], [600, 1e9, 'Mais de 10 min', 'rm']] : [[0, 60, 'Até 1 min', 'ok'], [60, 120, '1 a 2 min', 'md'], [120, 180, '2 a 3 min', 'rm'], [180, 1e9, 'Mais de 3 min', 'rm']];
+    var FX = k === 'tma' ? (DNS.A === 'rec' ? [[0, 900, 'Até 15 min', 'ok'], [900, 1500, '15 a 25 min', 'ok'], [1500, 2100, '25 a 35 min', 'md'], [2100, 1e9, 'Mais de 35 min', 'rm']] : [[0, 300, 'Até 5 min', 'ok'], [300, 420, '5 a 7 min', 'ok'], [420, 600, '7 a 10 min', 'md'], [600, 1e9, 'Mais de 10 min', 'rm']]) : [[0, 60, 'Até 1 min', 'ok'], [60, 120, '1 a 2 min', 'md'], [120, 180, '2 a 3 min', 'rm'], [180, 1e9, 'Mais de 3 min', 'rm']];
     var faixaDe = function (v) { for (var i = 0; i < FX.length; i++) if (v >= FX[i][0] && v < FX[i][1]) return FX[i]; return FX[FX.length - 1]; };
     var totN = tag.reduce(function (s3, x) { return s3 + x.n; }, 0);
     var quad = '<div class="dns-fq-g">' + FX.map(function (f) { var ags = tag.filter(function (x) { return x.v >= f[0] && x.v < f[1]; }), n = ags.reduce(function (s3, x) { return s3 + x.n; }, 0), pc = totN ? n / totN * 100 : 0;
@@ -5033,7 +5039,7 @@ function dnsDet(k, suf) {
   if (k.indexOf('per') === 0) {
     var p = A.per[+k.slice(3)], hs = p.hs.map(function (h) { return h.h; }), s = dnsSoma(p.hs), lin = [];
     ag.forEach(function (a) { if (a.excecao || !a.horas) return; var x = {}; hs.forEach(function (h) { var y = a.horas[h] || {}; Object.keys(y).forEach(function (c) { x[c] = (x[c] || 0) + y[c]; }); });
-      var it = [['Ausente', (x.ausente || 0) + (x.vaga || 0), 'rm'], ['Atraso', x.atraso || 0, 'md'], ['Saída ou offline', (x.saida || 0) + (x.offline || 0), 'md'], ['Pausas fora do previsto', (x.pausa_fora || 0) + (x.almoco_fora || 0), 'md'], ['Desvio para chat', x.desvio_chat || 0, 'vz'], ['Desvio para assíncrono', x.desvio_assincrono || 0, 'vz']].filter(function (q) { return q[1] > 0; });
+      var it = [['Ausente', (x.ausente || 0) + (x.vaga || 0), 'rm'], ['Atraso', x.atraso || 0, 'md'], ['Saída ou offline', (x.saida || 0) + (x.offline || 0), 'md'], ['Pausas fora do previsto', (x.pausa_fora || 0) + (x.almoco_fora || 0), 'md'], [DNS.A === 'rec' ? 'Desvio para 0800' : 'Desvio para chat', (x.desvio_chat || 0) + (x.desvio_0800 || 0), 'vz'], ['Desvio para assíncrono', x.desvio_assincrono || 0, 'vz']].filter(function (q) { return q[1] > 0; });
       var tot = it.reduce(function (s2, q) { return s2 + q[1]; }, 0); if (tot) lin.push({ a: a, it: it, tot: tot, disp: x.disponivel || 0 }); });
     lin.sort(function (x, y) { return y.tot - x.tot; });
     var cab = '<div class="dns-mini">' + [['NS no período', dnsN(s.ns) + '%', 'rm'], ['Ligações', dnsN(s.R) + ' <small>de ' + dnsN(s.P) + ' previstas</small>'], ['Faltaram por hora', dnsN(s.falta / p.hs.length, 1) + ' <small>pessoas</small>'], ['Agentes com perda', lin.length]].map(function (x) { return '<div class="' + (x[2] || '') + '"><b>' + x[1] + '</b><span>' + x[0] + '</span></div>'; }).join('') + '</div>';
@@ -5041,7 +5047,7 @@ function dnsDet(k, suf) {
       dnsGrupo('Agentes', 'do maior para o menor tempo perdido', lin.map(function (l) { return dnsLinhaPessoa(l.a, '<div class="dns-tags">' + l.it.map(function (q) { return '<span class="dns-pill ' + q[2] + '">' + q[0] + ' ' + dnsMin(q[1]) + '</span>'; }).join('') + '</div><b class="dns-tot">' + dnsMin(l.tot) + '</b>', l.a.situacao === 'Atraso' ? 'entrou ' + l.a.primeiro : ''); }), 'Nenhum agente com perda de capacidade neste período.'));
   }
 }
-function dnsComo(r) {
+function dnsComo(r) { if (DNS.A === 'rec') return dnsComoRec(r);
   var b = function (t, x) { return '<section class="dns-como-s"><b>' + t + '</b><p>' + x + '</p></section>'; };
   return '<div class="dns-nota"><b>Como ler o checklist:</b> cada ponto compara o que aconteceu com o que se esperava no recorte escolhido (dia inteiro ou uma hora). ✓ ficou como esperado; ✕ ficou fora e pode ter derrubado o nível de serviço. Critérios: demanda real menor ou igual à planejada; pessoas disponíveis cobrindo as necessárias em todas as horas; nenhuma ausência; nenhum atraso; TMA até 7:00; TPA até 1:00; pausas fora do previsto abaixo de 2% do tempo escalado.</div><div class="dns-como-g">' +
     b('Nível de serviço', 'Ligações atendidas em até 20 segundos ÷ ligações que entraram na fila PRODUTO A - 0800, sem contar quem desistiu antes de 20 s. É o mesmo número do gráfico de nível de serviço do painel. A meta é 80%.') +
@@ -5070,14 +5076,14 @@ function dnsBloco(d, suf) {   // substituído pelo diagnóstico dentro do gráfi
 function dgSecao(aba, ag) { return ''; }   // o diagnóstico fica dentro do gráfico de faixas (dnsExtra / dnsBarraNs)
 /* ---------- dentro do gráfico de faixas de espera: demanda e checklist embaixo de cada hora ---------- */
 var DNS_LINHAS = [['lig', 'Ligações'], ['pes', 'Pessoas'], ['aus', 'Absenteísmo'], ['atr', 'Atrasos'], ['tma', 'TMA'], ['tpa', 'TPA'], ['pau', 'Pausas']];
-function dnsChaveNs(ag, suf) { return 'ns' + (suf || ''); }
+function dnsChaveNs(ag, suf, aba) { return 'ns' + (aba === 'Receptivo' ? 'R' : '') + (suf || ''); }
 function dnsDataNs(ag) { return (ag && ag.ctx && ag.ctx.data) || (typeof EST !== 'undefined' && EST && EST.data) || ''; }
-function dnsGuardaNs(aba, keys, ag, suf) { if (aba !== '0800') return; /* só o gráfico do 0800: o do Receptivo usa a mesma chave */ DNS.nsArgs = DNS.nsArgs || {}; DNS.nsArgs[dnsChaveNs(ag, suf)] = [aba, keys, ag, suf]; }
+function dnsGuardaNs(aba, keys, ag, suf) { if (aba !== '0800' && aba !== 'Receptivo') return; /* só o gráfico do 0800: o do Receptivo usa a mesma chave */ DNS.nsArgs = DNS.nsArgs || {}; DNS.nsArgs[dnsChaveNs(ag, suf, aba)] = [aba, keys, ag, suf]; }
 function dnsRedesenhaNs(key) { var a = (DNS.nsArgs || {})[key]; if (!a) return; var el = document.getElementById('ns-chart-' + a[0].replace(/\W/g, '') + (a[3] || '')); if (el) el.outerHTML = rNsChart(a[0], a[1], a[2], a[3]); }
 function dnsBuscarNs(d, key) {
   var k = d + '|' + key; if (DNS.busca[k] || typeof google === 'undefined' || !google.script) return; DNS.busca[k] = 1;
-  google.script.run.withSuccessHandler(function (r) { DNS.busca[k] = 0; DNS.cache[d] = { r: r, em: Date.now() }; dnsMontaTodos(); })
-    .withFailureHandler(function (e) { DNS.busca[k] = 0; DNS.erro = DNS.erro || {}; DNS.erro[key] = String(e && e.message || e); dnsMontaTodos(); }).diagNsDia(d);
+  google.script.run.withSuccessHandler(function (r) { DNS.busca[k] = 0; DNS.cache[dnsCk(d, (DNS.stkA || {})[key])] = { r: r, em: Date.now() }; dnsMontaTodos(); })
+    .withFailureHandler(function (e) { DNS.busca[k] = 0; DNS.erro = DNS.erro || {}; DNS.erro[key] = String(e && e.message || e); dnsMontaTodos(); }).diagNsDia(d, (DNS.stkA || {})[key] || '0800');
 }
 function dnsExtra(hs, ag, aba, suf) { return null; }   // substituído pelas colunas medidas no gráfico (dnsMontaStack)
 function dnsCarregando() {      // animação enquanto o diagnóstico é montado (mesma altura da grade final)
@@ -5088,8 +5094,8 @@ function dnsCarregando() {      // animação enquanto o diagnóstico é montado
     '<div class="dns-load-c"><span class="dns-load-ic" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><div><b>Montando o diagnóstico</b><small>cruzando escala, status da Twilio e demanda de cada hora</small></div></div></div>';
 }
 function dnsBarraNs(aba, ag, suf) {      // espaço embaixo das barras; as colunas são montadas medindo o gráfico já desenhado
-  if (aba !== '0800' || typeof DIAG_ON === 'undefined' || !DIAG_ON) return '';
-  var key = dnsChaveNs(ag, suf), d = dnsDataNs(ag); if (!d) return '';
+  if ((aba !== '0800' && aba !== 'Receptivo') || typeof DIAG_ON === 'undefined' || !DIAG_ON) return '';
+  var key = dnsChaveNs(ag, suf, aba), d = dnsDataNs(ag); DNS.stkA = DNS.stkA || {}; DNS.stkA[key] = dnsAreaAba(aba); if (!d) return '';
   DNS.stk = DNS.stk || {}; DNS.stk[key] = d;
   setTimeout(function () { dnsMontaStack(key); }, 0); setTimeout(function () { dnsMontaStack(key); }, 400);
   return '<div class="dns-stk" id="dns-stk-' + key + '" data-key="' + key + '">' + dnsCarregando() + '</div>';
@@ -5105,23 +5111,24 @@ function dnsCurto(x) {      // valor curto que cabe embaixo de uma hora
 function dnsMontaTodos() { Object.keys(DNS.stk || {}).forEach(function (k) { dnsMontaStack(k); }); }
 window.addEventListener('resize', function () { clearTimeout(DNS.tSk); DNS.tSk = setTimeout(dnsMontaTodos, 150); });
 function dnsMontaStack(key) {
-  var box = document.getElementById('dns-stk-' + key); if (!box) return; var d = DNS.stk[key], c = DNS.cache[d];
+  var box = document.getElementById('dns-stk-' + key); if (!box) return; var d = DNS.stk[key], A0 = dnsSetA((DNS.stkA || {})[key]), c = DNS.cache[dnsCk(d, A0)];
   if (!c || (c.r.fonte_status === 'api' && Date.now() - c.em > 5 * 60 * 1000)) dnsBuscarNs(d, key);
   if (!c) { if ((DNS.erro || {})[key]) box.innerHTML = '<div class="dns-stk-load">Não foi possível carregar o diagnóstico. Ele tenta de novo na próxima atualização.</div>'; else if (!box.querySelector('.dns-load')) box.innerHTML = dnsCarregando(); return; }
-  var card = box.parentElement, svg = card && card.querySelector('svg'); if (!svg) return;
+  var card = box.parentElement, svg = card && card.querySelector('svg'); if (!svg) { dnsVigiaVisivel(box, key); return; }
   var r = c.r, H = dnsHoras(r), byH = {}; DNS.atual[key] = { r: r, H: H, per: dnsPeriodos(H) }; DNS.pes = Object.assign(DNS.pes || {}, r.pessoas || {}); H.forEach(function (h) { byH[h.h] = h; });
   var agC = ((DNS.nsArgs || {})[key] || [])[2], phC = agC && agC.porHora, m30 = /_30$/.test(key);   // entradas: a mesma contagem do gráfico de faixas (respeita o modo A Partir de 20 s / Todos)
-  if (phC) H.forEach(function (o) { var q1 = m30 ? phC[o.h * 2] : phC[o.h], q2 = m30 ? phC[o.h * 2 + 1] : null; if (!q1 && !q2) return; var v = ((q1 || {}).entradas || 0) + ((q2 || {}).entradas || 0); if (v !== o.R) { o.R = v; o.nec = dnsNecessarias(v); if (o.P != null) o.f.volume = Math.max(0, (v - o.P) * DNS.META.aht / 3600); } });
+  if (phC && DNS.A !== 'rec') H.forEach(function (o) {   /* Receptivo: a previsão é só do Pós-venda; o real vem do servidor (mesma fila) */ var q1 = m30 ? phC[o.h * 2] : phC[o.h], q2 = m30 ? phC[o.h * 2 + 1] : null; if (!q1 && !q2) return; var v = ((q1 || {}).entradas || 0) + ((q2 || {}).entradas || 0); if (v !== o.R) { o.R = v; o.nec = dnsNecessarias(v); if (o.P != null) o.f.volume = Math.max(0, (v - o.P) * DNS.META.aht / 3600); } });
   // posição real de cada hora: as barras daquela hora (no modo de 30 min, as duas meias horas)
   var meia = /_30$/.test(key), bx = box.getBoundingClientRect(), col = {}, plot = null;
   svg.querySelectorAll('.ns-hit').forEach(function (el) { var v = String(el.getAttribute('data-h') || ''), hh = v.indexOf(':') > 0 ? parseInt(v, 10) : Math.floor(parseFloat(v) / (meia ? 2 : 1)); if (isNaN(hh)) return; var rc = el.getBoundingClientRect(); if (!rc.width) return;
     var o = col[hh] || (col[hh] = { a: Infinity, b: -Infinity }); o.a = Math.min(o.a, rc.left - bx.left); o.b = Math.max(o.b, rc.right - bx.left); if (!plot) plot = rc; });
-  var hrs = Object.keys(col).map(Number).sort(function (a, b) { return a - b; }); if (!hrs.length) { box.innerHTML = ''; return; }
+  var hrs = Object.keys(col).map(Number).sort(function (a, b) { return a - b; }); if (!hrs.length) { box.innerHTML = ''; dnsVigiaVisivel(box, key); return; }
   var cen = hrs.map(function (hh) { return (col[hh].a + col[hh].b) / 2; }), passo = hrs.length > 1 ? Math.min.apply(null, cen.slice(1).map(function (x, i) { return x - cen[i]; })) : 120;
   var wc = Math.max(46, Math.min(132, passo * 0.82)), esq = cen[0] - wc / 2 - 8;
   var NOMES = esq >= 74 ? ['Planejado x Real', 'Demanda', 'Capacity', 'Absenteísmo', 'Atrasos', 'TMA', 'TPA', 'Pausas'] : esq >= 46 ? ['Plan. x Real', 'Demanda', 'Capacity', 'Absent.', 'Atrasos', 'TMA', 'TPA', 'Pausas'] : ['P×R', 'Dem.', 'Cap.', 'Abs.', 'Atr.', 'TMA', 'TPA', 'Paus.'];
   var KS = ['dem'].concat(DNS_CEL.map(function (x) { return x[0]; })), RH = 24, alt = KS.length * RH + 4, sel = (DNS.sel || {})[key] || {};
   var DICAS = ['Demanda planejada × real', 'Demanda dentro do planejado', 'Capacity: pessoas disponíveis cobriram o necessário', 'Absenteísmo', 'Atrasos na entrada', 'TMA dentro da meta (7:00)', 'TPA dentro da meta (1:00)', 'Pausas dentro do previsto'];
+  if (DNS.A === 'rec') { var iT = KS.indexOf('tpa'); if (iT >= 0) { KS.splice(iT, 1); NOMES.splice(iT, 1); DICAS.splice(iT, 1); alt = KS.length * RH + 4; } }   // Receptivo: sem TPA
   var faixas = KS.map(function (k, j) { return '<div class="dns-fx' + (j % 2 ? ' z' : '') + (sel.k === k ? ' sel' : '') + '" data-k="' + k + '" style="top:' + (j * RH) + 'px;height:' + RH + 'px;left:' + Math.max(0, esq - 4).toFixed(1) + 'px"></div>'; }).join('');
   var rot = esq >= 22 ? '<div class="dns-rot" style="width:' + esq.toFixed(1) + 'px">' + KS.map(function (k, j) { return '<span data-k="' + k + '" class="' + (sel.k === k ? 'sel' : '') + '" style="top:' + (j * RH) + 'px;height:' + RH + 'px" title="' + DICAS[j] + '">' + NOMES[j] + '</span>'; }).join('') + '</div>' : '';
   var cols = hrs.map(function (hh, i) {
@@ -5131,14 +5138,15 @@ function dnsMontaStack(key) {
     s += '<button type="button" class="dns-pr' + (sel.h === hh && sel.k === 'dem' ? ' sel' : '') + '" data-k="dem" title="' + hh + 'h às ' + (hh + 1) + 'h · planejadas ' + dnsN(o.P) + ' · reais ' + dnsN(o.R) + (dif != null ? ' (' + (dif >= 0 ? '+' : '') + dnsN(dif) + '%)' : '') + '" onclick="dnsCel(\'dem\',' + hh + ',\'' + key + '\')"><span>' + (o.P != null ? dnsN(o.P) : '—') + '</span><i>×</i><b>' + dnsN(o.R) + '</b></button>';
     if (!o.fechada) return s + '<div class="dns-and" style="top:' + RH + 'px">' + (o.parcial ? 'em andamento' : '') + '</div></div>';
     var m = {}; dnsItens(DNS.atual[key], hh).forEach(function (x) { m[x.k] = x; });
-    DNS_CEL.forEach(function (rw, j) { var x = m[rw[0]]; if (!x) return; var st = x.ok === true ? 'ok' : x.ok === false ? 'x' : 'na';
-      s += '<button type="button" class="dns-c ' + st + (sel.h === hh && sel.k === rw[0] ? ' sel' : '') + '" data-k="' + rw[0] + '" style="top:' + ((j + 1) * RH + 2) + 'px" title="' + dnsEsc(hh + 'h às ' + (hh + 1) + 'h · ' + x.tit + ': ' + x.val.replace(/<[^>]+>/g, '') + ' · clique para ver o detalhe') + '" onclick="dnsCel(\'' + rw[0] + '\',' + hh + ',\'' + key + '\')"><i>' + (st === 'ok' ? '✓' : st === 'x' ? '✕' : '–') + '</i><b>' + dnsEsc(dnsCurto(x)) + '</b></button>'; });
+    DNS_CEL.forEach(function (rw, j) { var x = m[rw[0]]; if (!x || KS.indexOf(rw[0]) < 0) return; var st = x.ok === true ? 'ok' : x.ok === false ? 'x' : 'na';
+      s += '<button type="button" class="dns-c ' + st + (sel.h === hh && sel.k === rw[0] ? ' sel' : '') + '" data-k="' + rw[0] + '" style="top:' + (KS.indexOf(rw[0]) * RH + 2) + 'px" title="' + dnsEsc(hh + 'h às ' + (hh + 1) + 'h · ' + x.tit + ': ' + x.val.replace(/<[^>]+>/g, '') + ' · clique para ver o detalhe') + '" onclick="dnsCel(\'' + rw[0] + '\',' + hh + ',\'' + key + '\')"><i>' + (st === 'ok' ? '✓' : st === 'x' ? '✕' : '–') + '</i><b>' + dnsEsc(dnsCurto(x)) + '</b></button>'; });
     return s + '</div>';
   }).join('');
-  var geral = dnsItens(DNS.atual[key], 'dia').map(function (x) { var st = x.ok === true ? 'ok' : x.ok === false ? 'x' : 'na';
+  var geral = dnsItens(DNS.atual[key], 'dia').filter(function (x) { return !(DNS.A === 'rec' && x.k === 'tpa'); }).map(function (x) { var st = x.ok === true ? 'ok' : x.ok === false ? 'x' : 'na';
     return '<button type="button" class="dnc-m ' + st + (sel.h == null && sel.k === x.k ? ' sel' : '') + '" title="' + dnsEsc('Dia inteiro · ' + x.tit + ': ' + x.val.replace(/<[^>]+>/g, '')) + '" onclick="dnsGeral(\'' + x.k + '\',\'' + key + '\')"><i>' + (st === 'ok' ? '✓' : st === 'x' ? '✕' : '–') + '</i><span>' + x.cur + '</span><b>' + x.v + '</b></button>'; }).join('');
   box.innerHTML = dnsAgBloco(r, hrs, cen, wc) + '<div class="dns-stk-cols" style="height:' + alt + 'px">' + faixas + rot + cols + '</div>' +
     '<div class="dns-geral"><b>Geral do dia</b>' + (r.sem_status ? '<span class="dnc-av">aguardando os status dos agentes</span>' : '') + '<div class="dnc-ms">' + geral + '</div><span class="dns-leg-s"><i class="r"></i>Demanda real<i class="p"></i>Demanda planejada <em>· sombra no gráfico</em></span><button type="button" class="dnc-q" title="Como É Calculado" aria-label="Como É Calculado" onclick="dnsDet(\'como\',\'' + key + '\')">?</button></div>';
+  if (DNS.A === 'rec') box.innerHTML = dnsTx(box.innerHTML);
   dnsLigaCruz(box);
   dnsSombra(key, card, svg, hrs, cen, byH, plot, sel.h);
 }
@@ -5219,8 +5227,8 @@ function dnsAgBloco(r, hrs, cen, wc) {
     '<div class="dag-cols" style="height:' + (H + 58) + 'px">' + cols + '</div></div>';
 }
 function dnsTipAg(aba, h, ag) {
-  if (aba !== '0800' || !window.AG_HOMOLOG) return '';
-  var c = DNS.cache[dnsDataNs(ag)]; if (!c || !c.r || !c.r.horas) return '';
+  if ((aba !== '0800' && aba !== 'Receptivo') || !window.AG_HOMOLOG) return '';
+  dnsSetA(dnsAreaAba(aba)); var c = DNS.cache[dnsCk(dnsDataNs(ag), DNS.A)]; if (!c || !c.r || !c.r.horas) return '';
   var hh = h > 23 ? Math.floor(h / 2) : h, o = null; c.r.horas.forEach(function (x) { if (x.h === hh) o = x; });
   if (!o || o.ag_log_med == null) return '';
   var fmt = function (v) { return v == null ? '–' : String(Math.round(v * 10) / 10).replace('.', ','); };
@@ -5266,29 +5274,86 @@ function admTip(p){ var a=String((p&&p.admissao)||''); if(!/^\d{4}-\d{2}-\d{2}/.
 
 /* ===== Ocupação · Por hora: linha de tickets tratados no assíncrono (22/12/2026) ===== */
 function ocTkSerie(O){ if(!O||O.area!=='0800'||!EST||!EST.data||typeof idpDe!=='function')return null;
-  var D=idpDe(EST.data,'ocup'); if(!D)return null; if(!D.temProd)return {sem:1};
+  var D=idpDe(EST.data,'ocup'); if(!D)return null; if(!D.temProd&&EST.data!==new Date().toLocaleDateString('sv-SE',{timeZone:'America/Sao_Paulo'}))return {sem:1};   /* hoje sem tickets ainda: mostra as horas como aguardando */
   var meia=(typeof OCUP_MEIA!=='undefined'&&OCUP_MEIA), R={};
   Object.keys(O.porH||{}).forEach(function(k){ var x=O.porH[k], n=0, kk=Number(k);
     Object.keys((x&&x.ags)||{}).forEach(function(e){ var g=D.ag[idpEmail(e)]; if(!g||!g.m)return; n+=meia?(g.m[kk]||0):((g.m[2*kk]||0)+(g.m[2*kk+1]||0)); });
     R[k]=n; });
+  var hoje=new Date().toLocaleDateString('sv-SE',{timeZone:'America/Sao_Paulo'}); if(EST.data===hoje){ var pa=Math.max(0,+D.prodAte||0), ia=Math.max(0,+D.idleAte||0); R.__ate=Math.min(pa,ia); R.__lim=ia<pa?'idle':'prod'; } else R.__ate=null;
   return R; }
 function ocTkPronto(data){ try{ if(EST&&EST.data===data&&typeof rAll==='function')rAll(); }catch(e){} try{ if(document.querySelector('.hd-prod')&&typeof histDiaRender==='function')histDiaRender(); }catch(e){} }
 function ocTkDesenhar(){ [].forEach.call(document.querySelectorAll('.oc-hrs.oc-tk'),function(box){
-  var v=String(box.getAttribute('data-tk')||'').split(',').map(Number), bars=box.querySelectorAll('.oc-hb'); if(!bars.length||bars.length!==v.length)return;
+  var v=String(box.getAttribute('data-tk')||'').split(',').map(function(x){ return x===''?null:Number(x); }), bars=box.querySelectorAll('.oc-hb'); if(!bars.length||bars.length!==v.length)return;
   var old=box.querySelector('.oc-tk-svg'); if(old)old.parentNode.removeChild(old);
   if(!box.__ro&&window.ResizeObserver){ box.__ro=new ResizeObserver(function(){ clearTimeout(box.__t); box.__t=setTimeout(ocTkDesenhar,60); }); box.__ro.observe(box); }   /* aba escondida: desenha quando o gráfico ganhar tamanho */
-  var br=box.getBoundingClientRect(); if(!br.width)return; var mx=Math.max.apply(null,v.concat([1]));
-  var P=[].map.call(bars,function(b,i){ var r=b.getBoundingClientRect(); return {x:r.left-br.left+r.width/2, y:(r.top-br.top)+r.height-(r.height*0.78)*(v[i]/mx), b:(r.top-br.top)+r.height, v:v[i]}; });
-  var d=P.map(function(p,i){return (i?'L':'M')+p.x.toFixed(1)+' '+p.y.toFixed(1);}).join(' ');
-  var area=d+' L'+P[P.length-1].x.toFixed(1)+' '+P[0].b.toFixed(1)+' L'+P[0].x.toFixed(1)+' '+P[0].b.toFixed(1)+' Z';
-  var lbl=P.map(function(p){ return '<circle cx="'+p.x.toFixed(1)+'" cy="'+p.y.toFixed(1)+'" r="3.4" class="oc-tk-dot"/>'+(p.v>0?'<text x="'+p.x.toFixed(1)+'" y="'+(p.y-7).toFixed(1)+'" class="oc-tk-txt">'+p.v+'</text>':''); }).join('');
+  var br=box.getBoundingClientRect(); if(!br.width)return; var nums=v.filter(function(x){return x!=null;}), mx=Math.max.apply(null,nums.concat([1]));
+  var P=[].map.call(bars,function(b,i){ var r=b.getBoundingClientRect(), base=(r.top-br.top)+r.height; return {x:r.left-br.left+r.width/2, y:v[i]==null?base:base-(r.height*0.78)*(v[i]/mx), b:base, v:v[i]}; });
+  var segs=[], cur=[]; P.forEach(function(p){ if(p.v==null){ if(cur.length)segs.push(cur); cur=[]; } else cur.push(p); }); if(cur.length)segs.push(cur);
+  var path=segs.map(function(s){ return s.map(function(p,i){return (i?'L':'M')+p.x.toFixed(1)+' '+p.y.toFixed(1);}).join(' '); }).join(' ');
+  var area=segs.filter(function(s){return s.length>1;}).map(function(s){ return s.map(function(p,i){return (i?'L':'M')+p.x.toFixed(1)+' '+p.y.toFixed(1);}).join(' ')+' L'+s[s.length-1].x.toFixed(1)+' '+s[0].b.toFixed(1)+' L'+s[0].x.toFixed(1)+' '+s[0].b.toFixed(1)+' Z'; }).join(' ');
+  var lbl=P.map(function(p){ if(p.v==null) return '<circle cx="'+p.x.toFixed(1)+'" cy="'+(p.b-6).toFixed(1)+'" r="3.4" class="oc-tk-dot pend"/><text x="'+p.x.toFixed(1)+'" y="'+(p.b-14).toFixed(1)+'" class="oc-tk-txt pend">aguardando</text>';
+    return '<circle cx="'+p.x.toFixed(1)+'" cy="'+p.y.toFixed(1)+'" r="3.4" class="oc-tk-dot"/>'+(p.v>0?'<text x="'+p.x.toFixed(1)+'" y="'+(p.y-7).toFixed(1)+'" class="oc-tk-txt">'+p.v+'</text>':''); }).join('');
   var ns='http://www.w3.org/2000/svg', s=document.createElementNS(ns,'svg'); s.setAttribute('class','oc-tk-svg'); s.setAttribute('width',br.width); s.setAttribute('height',br.height); s.setAttribute('aria-hidden','true');
-  s.innerHTML='<defs><linearGradient id="ocTkG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#db2777" stop-opacity=".16"/><stop offset="1" stop-color="#db2777" stop-opacity="0"/></linearGradient></defs><path d="'+area+'" class="oc-tk-area"/><path d="'+d+'" class="oc-tk-line" pathLength="1"/>'+lbl;
+  s.innerHTML='<defs><linearGradient id="ocTkG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#db2777" stop-opacity=".16"/><stop offset="1" stop-color="#db2777" stop-opacity="0"/></linearGradient></defs>'+(area?'<path d="'+area+'" class="oc-tk-area"/>':'')+(path?'<path d="'+path+'" class="oc-tk-line" pathLength="1"/>':'')+lbl;
   box.appendChild(s); }); }
 (function(){ var t=null; window.addEventListener('resize',function(){ clearTimeout(t); t=setTimeout(ocTkDesenhar,120); }); })();
 
 /* Produção 25/12/2026: Agentes por Hora (antes só no link com ?homolog=1) passa a aparecer sempre */
 window.AG_HOMOLOG = true; try{ dgCss(); }catch(e){}
+
+/* ===== Por Que o Nível de Serviço Caiu — Receptivo (25/12/2026) =====
+   Mesma régua do 0800 com as regras do chat: fila Pós-venda, NS = atendidas em até 3 min (meta 80%), TMA meta 25 min, sem TPA,
+   capacity pelo Erlang C do plano do digital (27 min por conversa ÷ 3 simultâneas = 9 min efetivos; espera média até 15 min; ocupação até 87%). */
+var DNS_CFG = { '0800': { tma: 7, tpa: 1, ns: 80, aht: 480 }, rec: { tma: 25, tpa: null, ns: 80, aht: 540 } };
+DNS.stkA = DNS.stkA || {};
+function dnsSetA(a) { DNS.A = a === 'rec' ? 'rec' : '0800'; DNS.META = DNS_CFG[DNS.A]; return DNS.A; }
+function dnsAreaAba(aba) { return aba === 'Receptivo' ? 'rec' : '0800'; }
+function dnsCk(d, a) { return d + (a === 'rec' ? '|rec' : ''); }
+function dnsNecRec(lam) { if (!lam) return 0; var aht = 540, a = lam * aht / 3600, n = Math.max(1, Math.ceil(a / 0.87));
+  while (n < 400) { if (n > a && a / n <= 0.87) { var B = 1; for (var k = 1; k <= n; k++) B = a * B / (k + a * B); var C = n * B / (n - a * (1 - B)); if (C * aht / (n - a) <= 900) return n; } n++; } return n; }
+var DNS_TX_REC = [
+  ['fila PRODUTO A - 0800', 'fila Pós-venda (Receptivo)'], ['Previsão de entrantes do 0800', 'Previsão de entrantes do digital'],
+  ['estava escalado no 0800', 'estava escalado no chat'], ['escalados no 0800', 'escalados no chat'], ['Esperados no 0800', 'Esperados no chat'], ['esperados no 0800', 'esperados no chat'],
+  ['trechos de 0800', 'trechos de chat'], ['trecho de 0800', 'trecho de chat'], ['nas ligações do 0800', 'nas conversas do Receptivo'], ['ligações do 0800', 'conversas do Receptivo'],
+  ['agentes do 0800', 'agentes do chat'], ['agentes no 0800', 'agentes no chat'], ['no lugar do 0800', 'no lugar do chat'], ['atrasou no 0800', 'atrasou no chat'], ['atraso no 0800', 'atraso no chat'],
+  ['capacidade no 0800', 'capacidade no chat'], ['escala de 0800', 'escala de chat'], ['· 0800', '· Receptivo'],
+  ['NS 20 s', 'NS 3 min'], ['até 20 segundos', 'até 3 minutos'], ['em até 20 s', 'em até 3 min'], ['até 20 s', 'até 3 min'], ['em 20 s', 'em 3 min'],
+  ['TMA acima de 7:00', 'TMA acima de 25:00'], ['TMA até 7:00', 'TMA até 25:00'], ['meta 7:00', 'meta 25:00'], ['(7:00)', '(25:00)'],
+  ['Ligações', 'Conversas'], ['ligações', 'conversas'], ['Ligação', 'Conversa'], ['ligação', 'conversa'], ['Lig.', 'Conv.']
+];
+function dnsTx(s) { if (DNS.A !== 'rec' || s == null) return s; s = String(s); DNS_TX_REC.forEach(function (p) { s = s.split(p[0]).join(p[1]); }); return s; }
+(function () { ['dnsTipPlan', 'dnsTipAg'].forEach(function (n) { var o = window[n]; if (typeof o !== 'function' || o.__tx) return; var f = function () { return dnsTx(o.apply(this, arguments)); }; f.__tx = 1; window[n] = f; }); })();
+function dnsComoRec(r) {
+  var b = function (t, x) { return '<section class="dns-como-s"><b>' + t + '</b><p>' + x + '</p></section>'; };
+  return '<div class="dns-nota"><b>Como ler o checklist:</b> cada ponto compara o que aconteceu com o que se esperava no recorte escolhido (dia inteiro ou uma hora). ✓ ficou como esperado; ✕ ficou fora e pode ter derrubado o nível de serviço. Critérios: demanda real menor ou igual à planejada; pessoas disponíveis cobrindo as necessárias em todas as horas; nenhuma ausência; nenhum atraso; TMA até 25:00; pausas fora do previsto abaixo de 2% do tempo escalado. No chat não existe TPA.</div><div class="dns-como-g">' +
+    b('Nível de serviço', 'Conversas atendidas em até 3 minutos ÷ conversas que entraram na fila Pós-venda, sem contar quem desistiu antes de 20 s. É o mesmo número do gráfico de faixas de espera do Receptivo. A meta é 80%.') +
+    b('Demanda × prevista', 'Conversas que entraram em cada hora contra a previsão do digital disponível antes do início do dia. As versões da previsão ficam guardadas; uma revisão feita depois não muda a comparação de um dia que já começou.') +
+    b('Pessoas por hora', 'Escalados: quem tinha trecho de chat na escala publicada do Painel de Escalas, sem exceção no dia. Disponíveis: minutos em Disponível no trecho de chat ÷ 60. Logados em pausa ou Pós: logados mas sem poder receber conversa. Não logados: ausências, atrasos, saídas e offline.') +
+    b('Pessoas necessárias', 'Quantas pessoas disponíveis a demanda real pedia, pela mesma conta do plano do digital: 27 minutos por conversa com até 3 conversas ao mesmo tempo (9 minutos efetivos por conversa), espera média de até 15 minutos e ocupação de até 87% (Erlang C).') +
+    b('Absenteísmo e atrasos', 'Esperados: escalados no chat, menos férias, licença, folga ou compensação. Ausente: esperado que não teve nenhum status na Twilio no dia, com atestado, falta ou sem justificativa. Atraso: minutos entre a entrada da escala e o primeiro Disponível; qualquer minuto conta.') +
+    b('Pausas fora do previsto', 'Mesma regra da Aderência do Painel de Escalas: são previstos o almoço no horário da escala, o Lanche de até 10 minutos para cada pausa de 10 minutos da escala e o Pós até 10 minutos antes do almoço, das pausas ou da troca entre 0800 e chat. O resto conta como fora do previsto.') +
+    b('Desvio de atuação', 'Minutos em Disponível de quem estava escalado no chat, mas atendia o 0800 (ou ficou no assíncrono) naquele trecho. Conta como capacidade que saiu do chat, não como ausência.') +
+    b('O que mais pesou (pessoas-hora)', 'Cada fator é convertido em horas de gente: a demanda acima do previsto e o TMA acima da meta pedem mais gente (estimado); ausências, atrasos, pausas e desvios tiram gente (medido nos status). Um minuto só entra em um fator.') +
+    '</div><div class="dns-nota">Fontes: fila, NS e TMA pela API da Twilio (fila Pós-venda); escala, exceções e regra de aderência do Painel de Escalas; status dos agentes da Twilio. No chat, conta como agente na fila quem estava em Disponível ou Pós sem a skill do 0800 naquele trecho.</div>';
+}
+function dnsComoPrevRec(suf) {
+  var b = function (t, x) { return '<section class="dns-como-s"><b>' + t + '</b><p>' + x + '</p></section>'; };
+  return '<div class="dns-acoes"><button type="button" class="dns-btn sec" onclick="dnsDet(\'dem\',\'' + suf + '\')">‹ Voltar para Demanda por Hora</button></div><div class="dns-como-g">' +
+    b('1. Dia típico (base)', 'Média de conversas que entraram na fila Pós-venda em cada dia da semana e em cada hora, de 03 a 22/11/2026, sem o feriado de 20/11 (atendidas + abandonadas). Fonte: tabela de atendimentos do Databricks.') +
+    b('2. Efeito de dezembro (plano)', 'Cada dia de dezembro recebe o fator do plano: volume do dia equivalente de dez/2025 ÷ média de nov/2025 no mesmo dia da semana, nas filas receptivas de atendimento de 2025. Até 19/12, o dia equivalente é o mesmo dia da semana na mesma posição do mês; de 20 a 31/12, a mesma data. Previsão = base × fator.') +
+    b('3. Revisão de 25/12 (a partir de 26/12)', 'O total de cada dia continua o do plano. Só a distribuição entre as horas muda, pelo padrão real de 14 a 24/12: mais conversas de manhã (8h às 11h) e no fim do dia (18h e 19h), menos à tarde. No teste de 20 a 24/12 isso baixou o erro por hora de 35% para 31%, sem piorar o erro do dia.') +
+    b('4. Pessoas necessárias', 'Erlang C por hora com 9 minutos efetivos por conversa (27 minutos com até 3 conversas ao mesmo tempo), espera média de até 15 minutos e ocupação de até 87%. Na escala ainda entram 30% de perdas.') +
+    b('Qual versão vale para cada dia', 'A comparação usa sempre a última versão gerada antes do início do dia: o plano de dezembro até 25/12 e a revisão de 25/12 de 26 a 31/12.') +
+    '</div>';
+}
+
+/* Diagnóstico montado com a aba escondida (ex.: Digital › Receptivo quando a página abre no 0800): as colunas medem largura zero.
+   Fica observando o cartão e monta de novo assim que ele aparecer na tela (25/12/2026). */
+function dnsVigiaVisivel(box, key) {
+  var card = box && box.parentElement; if (!card || card.__dnsRo || !window.ResizeObserver) return;
+  card.__dnsRo = new ResizeObserver(function () { var r = card.getBoundingClientRect(); if (!r.width) return; card.__dnsRo.disconnect(); card.__dnsRo = null; setTimeout(function () { dnsMontaStack(key); }, 60); });
+  card.__dnsRo.observe(card);
+}
 </script>
 </body>
 </html>
