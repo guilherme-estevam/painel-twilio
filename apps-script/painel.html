@@ -2654,7 +2654,7 @@ function consAbrir(){ window.CONS_ANIM={}; if(COORD_FOTOS===null){ COORD_FOTOS={
 var CONS_Q='', CONS_ORD='atendidas', CONS_COORD='';
 function consCoord(c){ CONS_COORD=(CONS_COORD===c?'':c); consRender(); var r=document.querySelector('#cons-bg .cons-rank'); if(r)r.scrollIntoView({behavior:'smooth',block:'start'}); }
 var COORD_FOTOS=null;
-function coordFoto(c){ var f='', pri=String(c||'').split(' ')[0].toLowerCase(); if(COORD_FOTOS&&COORD_FOTOS[pri])return COORD_FOTOS[pri]; Object.keys(PESSOAS||{}).some(function(e){var p=PESSOAS[e]||{}; if(/coorden/i.test(p.cargo||'')&&String(nomeBonito(p.nome)||'').split(' ')[0].toLowerCase()===pri&&p.foto){f=p.foto;return true;}return false;}); return f; }
+function coordFoto(c){ var f='', nk=String(c||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase(), pri=nk.split(' ')[0]; if(COORD_FOTOS&&(COORD_FOTOS[nk]||COORD_FOTOS[pri]))return COORD_FOTOS[nk]||COORD_FOTOS[pri]; Object.keys(PESSOAS||{}).some(function(e){var p=PESSOAS[e]||{}; if(/coorden/i.test(p.cargo||'')&&String(nomeBonito(p.nome)||'').split(' ')[0].toLowerCase()===pri&&p.foto){f=p.foto;return true;}return false;}); return f; }
 /* Idle Médio por agente no Consolidado do Histórico: tempo sem cliente do agente nos dias do mês ÷ atendimentos do agente */
 function consIdleOn(m,aba){ if(aba!=='0800'&&aba!=='Receptivo')return false; var X=HIST.ext||{}; return Object.keys(X).some(function(d){ return String(d).slice(0,7)===m&&X[d]&&X[d][aba]&&X[d][aba].ag; }); }
 function consIdleRef(m,aba,at){ var X=HIST.ext||{}, idle=0; Object.keys(X).forEach(function(d){ if(String(d).slice(0,7)!==m)return; var a=X[d]&&X[d][aba]; if(a&&a.disp>0)idle+=Math.max(0,a.disp-Math.min(a.oc||0,a.disp)); }); at=Number(at)||0; return at>0?idle/at:null; }

@@ -1145,14 +1145,22 @@ function diagListas() {
 }
 
 // Fotos das coordenadoras (Headcount: função de coordenação) pelo primeiro nome, para os blocos do Consolidado
+// Fotos dos coordenadores (26/12/2026): mesma fonte do Painel de Escalas. Aba Coordenacoes (coordenação → email_responsavel) e aba
+// fotos_slack (e-mail → foto, reescrita todo dia pelo n8n), as duas na planilha do Painel de Escalas. Reserva: headcount + fotos do Backlog.
+var ESCALAS_DB_ID = 'COLE_AQUI_O_ID_DA_PLANILHA_6';
 function getFotosCoord() {
-  var hc = headcountCache_(), fotos = fotosSlack_(), out = {};
-  (hc || []).forEach(function (h) {
-    if (!/coorden/i.test(String(h.funcao || ''))) return;
-    var pri = String(h.nome || '').trim().split(/\s+/)[0].toLowerCase(); var ft = fotos[String(h.email || '').toLowerCase()];
-    if (pri && ft && !out[pri]) out[pri] = ft;
-  });
-  return JSON.stringify(out);
+  var c = CacheService.getScriptCache(), hit = null; try { hit = c.get('fotos_coord_v2'); } catch (eC) {} if (hit) return hit;
+  var out = {}, norm = function (s) { return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase(); };
+  try {
+    var ss = SpreadsheetApp.openById(ESCALAS_DB_ID), fotos = {}, sf = ss.getSheetByName('fotos_slack');
+    if (sf && sf.getLastRow() > 1) sf.getRange(2, 1, sf.getLastRow() - 1, 2).getValues().forEach(function (r) { var em = String(r[0] || '').trim().toLowerCase(), ft = String(r[1] || '').trim(); if (em && /^https:\/\//.test(ft)) fotos[em] = ft; });
+    var sc = ss.getSheetByName('Coordenacoes');
+    if (sc && sc.getLastRow() > 1) { var v = sc.getDataRange().getValues(), cab = v[0].map(function (x) { return String(x).trim().toLowerCase(); }), iN = cab.indexOf('nome_exibicao'), iE = cab.indexOf('email_responsavel'), iR = cab.indexOf('rotulos_headcount'), iA = cab.indexOf('ativo');
+      v.slice(1).forEach(function (r) { if (iA >= 0 && String(r[iA]).toUpperCase() !== 'SIM') return; var ft = fotos[String(r[iE] || '').trim().toLowerCase()]; if (!ft) return;
+        [r[iN]].concat(String(iR >= 0 ? r[iR] : '').split('|')).forEach(function (nm) { var k = norm(nm); if (!k) return; if (!out[k]) out[k] = ft; var pri = k.split(/\s+/)[0]; if (pri && !out[pri]) out[pri] = ft; }); }); }
+  } catch (eE) { console.error('fotos coord (escalas): ' + eE); }
+  try { var hc = headcountCache_(), fb = fotosSlack_(); (hc || []).forEach(function (h) { if (!/coorden/i.test(String(h.funcao || ''))) return; var pri = norm(String(h.nome || '').split(/\s+/)[0]); var ft = fb[String(h.email || '').toLowerCase()]; if (pri && ft && !out[pri]) out[pri] = ft; }); } catch (eB) {}
+  var s = JSON.stringify(out); try { c.put('fotos_coord_v2', s, 1800); } catch (eP) {} return s;
 }
 
 // ── FOTO DO DIA: cópia congelada da tela (estado + mapa + pessoas) para apresentar sem atualizar ──
