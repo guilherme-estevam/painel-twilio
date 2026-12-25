@@ -100,6 +100,7 @@ function doPost(e) {
   lock.waitLock(120000);
   try {
     var body = JSON.parse(e.postData.contents || '{}');
+    if (body.tipo === 'api_fech') { var rfe = salvarFechApi_(body); rfe.ms = Date.now() - t0; return json_(rfe); }   // fila às 20h e o que aconteceu com ela (eventos da API da Twilio)
     if (body.tipo === 'api_idle') { var rid = salvarIdle_(body); rid.ms = Date.now() - t0; return json_(rid); } // intervalos de Idle no 0800 (n8n API, homologação)
     if (body.tipo === 'prod_async') { var rpa = salvarProdAsync_(body); rpa.ms = Date.now() - t0; return json_(rpa); } // produção assíncrona com horário (régua do Painel Backlog)
     if (body.tipo === 'motivos') { var rmo = salvarMotivos_(body); rmo.ms = Date.now() - t0; return json_(rmo); } // Top 5 motivos (Receptivo, motivo do ticket)
@@ -971,7 +972,7 @@ function lerHist_(nome, cols, filtro) {
 }
 function getHistorico(de, ate) {
   de = String(de || '2000-01-01'); ate = String(ate || '2999-12-31');
-  return JSON.stringify(recepFaixas_(fechTexto_(lerHist_('hist_dia', COL_HDIA, function (d) { return d >= de && d <= ate; }))));
+  return JSON.stringify(recepFaixas_(fechTexto_(fechApi_(lerHist_('hist_dia', COL_HDIA, function (d) { return d >= de && d <= ate; })))));
 }
 function getHistoricoDia(data) {
   data = String(data);
@@ -1821,4 +1822,28 @@ function getIdleProd(data) {
 
 
 
+
+
+
+/* ===== Fila ao fechamento pela API da Twilio (25/12/2026) =====
+   Regra: na fila às 20h00 em ponto = tarefa que entrou na fila até 20h00 e não tinha sido aceita nem cancelada nesse horário.
+   Desfecho de cada uma: atendida antes das 8h do dia seguinte (agentes terminando), atendida a partir das 8h (ficou para o dia
+   seguinte), cancelada sem atendimento (desistiu) ou ainda sem desfecho na consulta (aguardando). Calculado no n8n pelos eventos. */
+var COL_FECH = ['data', 'fila_key', 'na_fila', 'atend_noite', 'desistiram', 'ficaram', 'aguardando', 'consultado_em'];
+function salvarFechApi_(b) {
+  var data = String(b.data || '').slice(0, 10); if (!/^\d{4}-\d{2}-\d{2}$/.test(data)) return { ok: false, erro: 'data inválida' };
+  var agora = Utilities.formatDate(new Date(), 'America/Sao_Paulo', "yyyy-MM-dd'T'HH:mm");
+  var L = (b.linhas || []).map(function (r) { return [data, String(r.fila_key), +r.na_fila || 0, +r.atend_noite || 0, +r.desistiram || 0, +r.ficaram || 0, +r.aguardando || 0, agora]; });
+  histSubstituirDia_('fech_api', COL_FECH, data, L);
+  return { ok: true, data: data, filas: L.length };
+}
+function fechApi_(rows) {
+  try {
+    var ds = {}; rows.forEach(function (r) { ds[String(r.data).slice(0, 10)] = 1; });
+    var F = {}; lerHist_('fech_api', COL_FECH, function (d) { return !!ds[d]; }).forEach(function (r) { F[String(r.data).slice(0, 10) + '|' + r.fila_key] = r; });
+    rows.forEach(function (r) { var f = F[String(r.data).slice(0, 10) + '|' + r.fila_key]; if (!f) return;
+      r.fila_fechamento = +f.na_fila || 0; r.fech_atend_noite = +f.atend_noite || 0; r.fech_aband_madrugada = +f.desistiram || 0; r.fech_ainda_abertura = +f.ficaram || 0; r.fech_aguardando = +f.aguardando || 0; r.fech_fonte = 'api'; });
+  } catch (e) {}
+  return rows;
+}
 
