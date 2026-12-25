@@ -100,6 +100,9 @@ function doPost(e) {
   lock.waitLock(120000);
   try {
     var body = JSON.parse(e.postData.contents || '{}');
+    if (body.tipo === 'api_idle') { var rid = salvarIdle_(body); rid.ms = Date.now() - t0; return json_(rid); } // intervalos de Idle no 0800 (n8n API, homologação)
+    if (body.tipo === 'prod_async') { var rpa = salvarProdAsync_(body); rpa.ms = Date.now() - t0; return json_(rpa); } // produção assíncrona com horário (régua do Painel Backlog)
+    if (body.tipo === 'motivos') { var rmo = salvarMotivos_(body); rmo.ms = Date.now() - t0; return json_(rmo); } // Top 5 motivos (Receptivo, motivo do ticket)
     if (body.tipo === 'api_blocos') { var rab = apiSalvarBlocos_(body); rab.ms = Date.now() - t0; return json_(rab); }   // homologação: números da fila pela API da Twilio
     if (body.tipo === 'api_csat_ag') { var rcg = apiSalvarCsatAg_(body); rcg.ms = Date.now() - t0; return json_(rcg); }   // CSAT do 0800 por agente (pesquisa de voz)
     if (body.tipo === 'api_csat') { var rac = apiSalvarCsat_(body); rac.ms = Date.now() - t0; return json_(rac); }
@@ -930,10 +933,36 @@ function gravarHistorico_(b) {
     ok: true, hist: true, data: data, ocupacao: rOc, tpa: rTpa,
     fila_hora: histSubstituirDia_('hist_fila_hora', COL_HFH, data, lFH),
     agente_hora: histSubstituirDia_('hist_agente_hora', COL_HAH, data, lAH),
-    dia: histSubstituirDia_('hist_dia', COL_HDIA, data, lD)
+    dia: histSubstituirDia_('hist_dia', COL_HDIA, data, recepFaixasApi_(data, lD))
   };
 }
 // Leitura para a aba Histórico do painel: dias de [de, ate] (hist_dia) — o dia completo vem de getHistoricoDia
+// Faixas de espera do Receptivo (20 s, 3, 5 e 10 min) pela lista de conversas da API do dia (régua da Twilio, a mesma da tela).
+// A consulta do Databricks mede a espera do chat de outro jeito (tempo_de_espera da visão gerencial). Aplica o % da amostra
+// da API sobre as atendidas do dia; sem conversas da API para o dia/fila, mantém o que veio. Decisão de 21/12/2026.
+function recepFaixasApi_(data, linhas) {
+  try {
+    if (!linhas || !linhas.length) return linhas;
+    var abas = typeof recepAbas_ === 'function' ? recepAbas_() : {};
+    var conv = lerHist_('api_conv', COL_ACONV, function (d) { return d === data; });
+    if (!conv.length) return linhas;
+    var C = {};
+    conv.forEach(function (r) {
+      if (String(r.situacao) !== 'atendida') return; var e = Number(r.espera); if (isNaN(e)) return;
+      var o = C[r.fila_key] || (C[r.fila_key] = { at: 0, a20: 0, a3: 0, a5: 0, a10: 0 });
+      o.at++; if (e <= 20) o.a20++; if (e <= 180) o.a3++; if (e <= 300) o.a5++; if (e <= 600) o.a10++;
+    });
+    linhas.forEach(function (L) {
+      var arr = Array.isArray(L), ix = function (c) { return COL_HDIA.indexOf(c); };
+      var get = function (c) { return arr ? L[ix(c)] : L[c]; }, set = function (c, v) { if (arr) { if (ix(c) >= 0) L[ix(c)] = v; } else L[c] = v; };
+      var fk = get('fila_key'); if ((abas[fk] || get('aba')) !== 'Receptivo') return;
+      var o = C[fk], at = num_(get('atendidas')); if (!o || !o.at || !at) return;
+      var p = function (x) { return Math.min(Math.round(x / o.at * at), at); };
+      set('ate20', p(o.a20)); set('ate5min', p(o.a5)); set('ate3min', p(o.a3)); set('ate10min', p(o.a10));
+    });
+  } catch (e) { console.log('recepFaixasApi_: ' + e); }
+  return linhas;
+}
 function lerHist_(nome, cols, filtro) {
   var sh = SpreadsheetApp.openById(HIST_SS_ID).getSheetByName(nome); if (!sh || sh.getLastRow() < 2) return [];
   var v = sh.getRange(2, 1, sh.getLastRow() - 1, cols.length).getValues(), out = [];
@@ -954,13 +983,19 @@ function getHistOcupTpa(de, ate) {   // ocupação e TPA por dia: da API da Twil
   de = String(de || '2000-01-01'); ate = String(ate || '2999-12-31');
   var f = function (d) { return d >= de && d <= ate; }, R = {}, temApi = {};
   var pega = function (d, a) { var o = R[d] || (R[d] = {}); return o[a] || (o[a] = { disp: 0, oc: 0, dp: 0, op: 0, n: 0, s: 0 }); };
-  lerHist_('api_ocup', COL_AOC, f).forEach(function (r) { var a = Number(r.v) ? '0800' : (Number(r.r) ? 'Receptivo' : null); if (!a) return; temApi[r.data] = 1; var x = pega(r.data, a), disp = Number(r.disp) || 0; x.disp += disp; x.oc += Math.min(Number(r.oc) || 0, disp); x.dp += Number(r.dp) || 0; x.op += Number(r.op) || 0; });
+  lerHist_('api_ocup', COL_AOC, f).forEach(function (r) { var a = Number(r.v) ? '0800' : (Number(r.r) ? 'Receptivo' : null); if (!a) return; temApi[r.data] = 1; var x = pega(r.data, a), disp = Number(r.disp) || 0; x.disp += disp; x.oc += Math.min(Number(r.oc) || 0, disp); idleAgSoma_(x, r.agente, disp, Math.min(Number(r.oc) || 0, disp)); x.dp += Number(r.dp) || 0; x.op += Number(r.op) || 0; });
   var temTpa = {}; lerHist_('api_tpa', COL_ATPA, f).forEach(function (r) { temTpa[r.data] = 1; var x = pega(r.data, '0800'); x.n += Number(r.n) || 0; x.s += Number(r.s) || 0; });
-  lerHist_('hist_ocupacao_v3', COL_HOC, f).forEach(function (r) { if (temApi[r.data]) return; var a = Number(r.atendeu_0800) === 1 ? '0800' : (Number(r.atendeu_receptivo) === 1 ? 'Receptivo' : null); if (!a) return; var x = pega(r.data, a); x.disp += Number(r.seg_disponivel) || 0; x.oc += Number(r.seg_com_cliente) || 0; x.dp += Number(r.seg_pos) || 0; x.op += Number(r.seg_com_cliente_pos) || 0; });
+  lerHist_('hist_ocupacao_v3', COL_HOC, f).forEach(function (r) { if (temApi[r.data]) return; var a = Number(r.atendeu_0800) === 1 ? '0800' : (Number(r.atendeu_receptivo) === 1 ? 'Receptivo' : null); if (!a) return; var x = pega(r.data, a); x.disp += Number(r.seg_disponivel) || 0; x.oc += Number(r.seg_com_cliente) || 0; idleAgSoma_(x, r.agente, Number(r.seg_disponivel) || 0, Number(r.seg_com_cliente) || 0); x.dp += Number(r.seg_pos) || 0; x.op += Number(r.seg_com_cliente_pos) || 0; });
   lerHist_('hist_tpa', COL_HTPA, f).forEach(function (r) { if (temTpa[r.data]) return; var x = pega(r.data, '0800'); x.n += Number(r.ligacoes) || 0; x.s += Number(r.tpa_soma_s) || 0; });
   return JSON.stringify(R);
 }
 // Consolidado: agentes do período (soma de hist_agente_hora por agente × fila) e o dia a dia de um agente
+// Idle Médio por agente no Histórico (21/12/2026): por dia e área, [segundos em Disponível ou Pós, segundos com cliente] de cada agente
+function idleAgSoma_(x, agente, disp, oc) {
+  var k = String(agente || '').trim().toLowerCase(); if (!k || !(disp > 0)) return;
+  var g = x.ag || (x.ag = {}), y = g[k] || (g[k] = [0, 0]); y[0] += Math.round(disp); y[1] += Math.round(Math.min(oc || 0, disp));
+}
+
 function lerAgentesHist_(de, ate, filtroAg) {
   var sh = SpreadsheetApp.openById(HIST_SS_ID).getSheetByName('hist_agente_hora'); if (!sh || sh.getLastRow() < 2) return [];
   var v = sh.getRange(2, 1, sh.getLastRow() - 1, COL_HAH.length).getValues(), C = COL_HAH.slice(5), out = [];
@@ -1433,7 +1468,7 @@ function dnsHhmm_(m) { if (m == null) return null; m = Math.min(Math.floor(m), 1
 function dnsHm_(x) { if (!x) return null; var p = String(x).split(':'); var h = +p[0], m = +p[1] || 0; return isNaN(h) ? null : h * 60 + m; }
 function dnsIso_(v) { var s = String(v || '').trim(); var m = s.match(/^(\d{2})\/(\d{2})\/(\d{4})/); if (m) return m[3] + '-' + m[2] + '-' + m[1]; return s.slice(0, 10); }
 function dnsTab_(rows) { if (!rows || !rows.length) return []; var cab = rows[0].map(function (c) { return String(c).trim(); }); return rows.slice(1).map(function (r) { var o = {}; cab.forEach(function (c, i) { o[c] = r[i]; }); return o; }); }
-function dnsEventos_(txt) { var out = []; String(txt || '').split(';').forEach(function (x) { var p = x.split('|'); if (p.length >= 3) { var m = dnsHm_(p[0]); if (m != null) out.push({ startMin: m, durationMin: (+p[2] || 0) / 60, status: p[1] }); } }); return out; }
+function dnsEventos_(txt) { var out = []; String(txt || '').split(';').forEach(function (x) { var p = x.split('|'); if (p.length >= 3) { var m = dnsHm_(p[0]); if (m != null) out.push({ startMin: m, durationMin: (+p[2] || 0) / 60, status: p[1], v: p[3] === 'v' }); } }); return out; }
 function dnsPosJan_(esc, alm) {           // = apPosJan do Painel de Escalas
   var J = []; J.lanche = []; if (alm != null) J.push([alm - 10, alm]);
   (esc.pz || []).forEach(function (h) { var m = dnsHm_(h); if (m != null) { J.push([m - 10, m]); J.lanche.push([m, m + 10]); } });
@@ -1467,7 +1502,7 @@ function dnsDia_(ev, ent, sai, alm, J) {   // = dayAdherence do Painel de Escala
 }
 function diagNsDia(data) {
   data = dnsIso_(data);
-  var hoje = Utilities.formatDate(new Date(), 'America/Sao_Paulo', 'yyyy-MM-dd'), fechado = data < hoje, cache = CacheService.getScriptCache(), ck = 'dns6_' + data;
+  var hoje = Utilities.formatDate(new Date(), 'America/Sao_Paulo', 'yyyy-MM-dd'), fechado = data < hoje, cache = CacheService.getScriptCache(), ck = 'dns7_' + data;
   if (fechado) { var g = cache.get(ck); if (g) return JSON.parse(g); }
   var ess = SpreadsheetApp.openById(DIAG_ESC_ID), mes = data.slice(0, 7), dia = String(+data.slice(8, 10));
   var res = dnsCalcular_(data, mes, dia, fechado,
@@ -1560,11 +1595,22 @@ function dnsCalcular_(data, mes, dia, fechado, E, P) {
   var vers = {}; P.prev.forEach(function (r) { var v = String(r.versao); var x = vers[v] || (vers[v] = { versao: v, gerada_em: String(r.gerada_em || ''), descricao: String(r.descricao || ''), horas: {} }); x.horas[+r.hora] = +r.volume || 0; });
   var lista = Object.keys(vers).map(function (k) { return vers[k]; }).sort(function (a, b) { return (a.gerada_em || '0').localeCompare(b.gerada_em || '0'); });
   var ref = null; lista.forEach(function (v) { if (!v.gerada_em || v.gerada_em < data + 'T08:00') ref = v.versao; });
+  // agentes na fila do 0800 pela API (eventos marcados com |v = skill do 0800 naquele trecho): minutos em Disponível ou Pós
+  var LOGV = {}, temV = false;
+  Object.keys(evA).forEach(function (em) { (evA[em] || []).forEach(function (x) {
+    if (!x.v) return; temV = true;
+    if (x.status !== 'Disponível' && x.status !== 'Pós') return;
+    var a = x.startMin, b = x.startMin + (x.durationMin || 0);
+    for (var hh = Math.floor(a / 60); hh * 60 < b; hh++) { var mm = Math.min(b, hh * 60 + 60) - Math.max(a, hh * 60); if (mm <= 0) continue; var lo = LOGV[hh] || (LOGV[hh] = { min: 0, ag: {} }); lo.min += mm; lo.ag[em] = (lo.ag[em] || 0) + mm; }
+  }); });
   var horas = [];
   for (var h = 8; h <= 19; h++) {
     var x = H[h] || { esc: 0, cats: {}, agEsc: {}, agLog: {}, agDisp: {} }, d = dem[h] || null;
     horas.push({ h: h, escala_min: x.esc, cats: x.cats, pessoas_escala: x.esc / 60, pessoas_logadas: (x.esc - ['ausente', 'vaga', 'presente_sem_registro', 'atraso', 'saida', 'offline', 'sem_status'].reduce(function (s, c) { return s + (x.cats[c] || 0); }, 0)) / 60,
-      pessoas_disponiveis: (x.cats.disponivel || 0) / 60, agentes_escalados: Object.keys(x.agEsc).length, demanda: d, previsto: ref && vers[ref] ? vers[ref].horas[h] : null });
+      pessoas_disponiveis: (x.cats.disponivel || 0) / 60, agentes_escalados: Object.keys(x.agEsc).length, demanda: d, previsto: ref && vers[ref] ? vers[ref].horas[h] : null,
+      ag_esc: Object.keys(x.agEsc).length,
+      ag_log_med: (!temV || ate == null || h * 60 >= ate) ? null : Math.round(((LOGV[h] || {}).min || 0) / Math.max(1, Math.min(60, ate - h * 60)) * 10) / 10,
+      ag_log_qtd: (!temV || ate == null || h * 60 >= ate) ? null : Object.keys((LOGV[h] || {}).ag || {}).filter(function (e) { return LOGV[h].ag[e] >= 1; }).length });
   }
   return { data: data, fila: DNS_FILA, fonte_status: fonte, status_ate: dnsHhmm_(ate), demanda_ate: dnsHhmm_(ate), sem_status: semStatus, previsao: { referencia: ref, versoes: lista }, horas: horas, agentes: agentes, limites: limites, tempos_agente: Object.keys(agT).map(function (k) { return agT[k]; }), fonte_detalhe: { consolidado: nC, api: nA } };
 }
@@ -1678,6 +1724,97 @@ function horaOperacao_(data) {   // filtro das horas de operação do dia (abert
 function fechTexto_(rows) {   // fechamento sempre como texto 'HH:mm' (a planilha guarda como horário e ele chegava ao painel em UTC, ex.: 23:06, abrindo linhas até 23h no Dia Completo)
   (rows || []).forEach(function (r) { if (r && r.fechamento instanceof Date) r.fechamento = Utilities.formatDate(r.fechamento, 'America/Sao_Paulo', 'HH:mm'); });
   return rows;
+}
+
+
+
+
+// ===== Motivos de contato (21/12/2026) =====
+// O n8n (HUB - Painel Twilio, ramo "Q · Motivos") envia { tipo:'motivos', linhas:[{tipo:'h'|'d', data, fila_key, hora, motivo, n}] }:
+// 'h' = hoje por hora; 'd' = por dia (últimos 35 dias). Guarda em motivos_hora (só os últimos 3 dias) e motivos_dia (histórico).
+var COL_MHORA = ['data', 'fila_key', 'hora', 'motivo', 'n'];
+var COL_MDIA = ['data', 'fila_key', 'motivo', 'n'];
+function motAba_(nome, cols) {
+  var ss = SpreadsheetApp.openById(HIST_SS_ID), sh = ss.getSheetByName(nome);
+  if (!sh) { sh = ss.insertSheet(nome); sh.getRange(1, 1, 1, cols.length).setValues([cols]); sh.getRange('A:A').setNumberFormat('@'); }
+  return sh;
+}
+function motGravar_(nome, cols, novas, manter) {
+  var sh = motAba_(nome, cols), V = sh.getDataRange().getValues(), datas = {};
+  novas.forEach(function (r) { datas[r[0]] = 1; });
+  var fica = V.slice(1).filter(function (r) { var d = r[0] instanceof Date ? Utilities.formatDate(r[0], 'America/Sao_Paulo', 'yyyy-MM-dd') : String(r[0]).slice(0, 10); r[0] = d; return d && !datas[d] && (!manter || manter(d)); });
+  var tudo = fica.concat(novas);
+  sh.getRange(2, 1, Math.max(1, sh.getMaxRows() - 1), cols.length).clearContent();
+  if (tudo.length) { if (sh.getMaxRows() < tudo.length + 1) sh.insertRowsAfter(sh.getMaxRows(), tudo.length + 1 - sh.getMaxRows()); sh.getRange(2, 1, tudo.length, 1).setNumberFormat('@'); sh.getRange(2, 1, tudo.length, cols.length).setValues(tudo); }
+  return tudo.length;
+}
+function salvarMotivos_(body) {
+  var L = body.linhas || [], H = [], D = [], hoje = Utilities.formatDate(new Date(), 'America/Sao_Paulo', 'yyyy-MM-dd');
+  L.forEach(function (r) {
+    var d = String(r.data || '').slice(0, 10), m = String(r.motivo || '(sem motivo)').trim() || '(sem motivo)', n = Number(r.n) || 0;
+    if (!d || !n) return;
+    if (r.tipo === 'h') H.push([d, String(r.fila_key || ''), Number(r.hora), m, n]); else D.push([d, String(r.fila_key || ''), m, n]);
+  });
+  var lim = Utilities.formatDate(new Date(Date.now() - 3 * 864e5), 'America/Sao_Paulo', 'yyyy-MM-dd');
+  var nh = H.length ? motGravar_('motivos_hora', COL_MHORA, H, function (d) { return d >= lim; }) : 0;
+  var nd = D.length ? motGravar_('motivos_dia', COL_MDIA, D, null) : 0;
+  return { ok: true, hora: H.length, dia: D.length, linhas_hora: nh, linhas_dia: nd };
+}
+// Tela: motivos do dia (por hora) e por dia no período [de, data]
+function getMotivos(data, de) {
+  data = String(data || Utilities.formatDate(new Date(), 'America/Sao_Paulo', 'yyyy-MM-dd'));
+  de = String(de || data);
+  var ler = function (nome, cols, f) {
+    var sh = SpreadsheetApp.openById(HIST_SS_ID).getSheetByName(nome); if (!sh || sh.getLastRow() < 2) return [];
+    return sh.getRange(2, 1, sh.getLastRow() - 1, cols.length).getValues().map(function (r) { var o = {}; cols.forEach(function (c, i) { o[c] = r[i]; }); o.data = o.data instanceof Date ? Utilities.formatDate(o.data, 'America/Sao_Paulo', 'yyyy-MM-dd') : String(o.data).slice(0, 10); return o; }).filter(f);
+  };
+  return JSON.stringify({
+    hora: ler('motivos_hora', COL_MHORA, function (o) { return o.data === data; }),
+    dia: ler('motivos_dia', COL_MDIA, function (o) { return o.data >= de && o.data <= data; })
+  });
+}
+
+
+// ===== Produção no assíncrono durante o Idle do 0800 (22/12/2026) =====
+// api_idle  : { data, linhas:[{agente, iv:[[ini,fim],...]}] }  segundos desde a meia-noite, Disponível ou Pós sem ligação, nas meias horas em que o agente estava no 0800
+// prod_async: { data, linhas:[{agente, ticket, hora:'HH:mm:ss', transf, enc}] }  mesma régua de produção de agentes do Painel Backlog (Query 10)
+var COL_IDLE = ['data', 'agente', 'iv'];
+var COL_PRODA = ['data', 'agente', 'horas'];
+function idpEmail_(e) { return String(e || '').trim().toLowerCase().replace(/\+[^@]*/, '').replace(/@empresa(\.[a-z]+)*$/, '@exemplo.com'); }
+function idpManter_(d) { return d >= Utilities.formatDate(new Date(Date.now() - 60 * 864e5), 'America/Sao_Paulo', 'yyyy-MM-dd'); }
+function salvarIdle_(body) {
+  var d = String(body.data || '').slice(0, 10); if (!d) return { ok: false, erro: 'sem data' };
+  var L = (body.linhas || []).filter(function (r) { return r && r.agente && r.iv && r.iv.length; }).map(function (r) { return [d, idpEmail_(r.agente), JSON.stringify(r.iv)]; });
+  if (!L.length) return { ok: true, linhas: 0 };
+  var lk = LockService.getScriptLock(); lk.waitLock(120000);   // uma gravação por vez: envios simultâneos regravando a aba apagavam dias
+  try { var n = motGravar_('idle_iv', COL_IDLE, L, idpManter_); SpreadsheetApp.flush(); return { ok: true, linhas: L.length, total: n }; } finally { lk.releaseLock(); }
+}
+function salvarProdAsync_(body) {
+  var d = String(body.data || '').slice(0, 10); if (!d) return { ok: false, erro: 'sem data' };
+  var A = {};
+  (body.linhas || []).forEach(function (r) {
+    if (!r || !r.agente || !r.hora) return; var p = String(r.hora).split(':'); var s = (+p[0] || 0) * 3600 + (+p[1] || 0) * 60 + (+p[2] || 0);
+    var q = (Number(r.transf) || 0) + (Number(r.enc) || 0); if (!q) return; var k = idpEmail_(r.agente); var a = A[k] || (A[k] = []); for (var i = 0; i < q; i++) a.push(s);
+  });
+  var L = Object.keys(A).map(function (k) { return [d, k, JSON.stringify(A[k].sort(function (x, y) { return x - y; }))]; });
+  if (!L.length) return { ok: true, linhas: 0 };
+  var lk = LockService.getScriptLock(); lk.waitLock(120000);   // uma gravação por vez: envios simultâneos regravando a aba apagavam dias
+  try { var n = motGravar_('prod_async', COL_PRODA, L, idpManter_); SpreadsheetApp.flush(); return { ok: true, linhas: L.length, total: n }; } finally { lk.releaseLock(); }
+}
+// Tela: por agente no dia, segundos de Idle no 0800, produções feitas dentro do Idle e total de produções do dia
+function getIdleProd(data) {
+  data = String(data || '').slice(0, 10);
+  var ler = function (nome, cols) { var sh = SpreadsheetApp.openById(HIST_SS_ID).getSheetByName(nome); if (!sh || sh.getLastRow() < 2) return []; return sh.getRange(2, 1, sh.getLastRow() - 1, cols.length).getValues().filter(function (r) { var d = r[0] instanceof Date ? Utilities.formatDate(r[0], 'America/Sao_Paulo', 'yyyy-MM-dd') : String(r[0]).slice(0, 10); return d === data; }); };
+  var IV = {}, R = {};
+  ler('idle_iv', COL_IDLE).forEach(function (r) { try { IV[String(r[1])] = JSON.parse(r[2]); } catch (e) {} });
+  ler('prod_async', COL_PRODA).forEach(function (r) {
+    var ag = String(r[1]), hs = []; try { hs = JSON.parse(r[2]); } catch (e) {}
+    var iv = IV[ag] || [], n = 0; hs.forEach(function (s) { for (var i = 0; i < iv.length; i++) { if (s >= iv[i][0] && s < iv[i][1]) { n++; break; } } });
+    var m = {}; hs.forEach(function (s) { var k = Math.floor(s / 1800); m[k] = (m[k] || 0) + 1; });   // tickets por meia hora (gráfico de ocupação)
+    R[ag] = { n: n, tot: hs.length, m: m };
+  });
+  Object.keys(IV).forEach(function (ag) { var s = 0; IV[ag].forEach(function (x) { s += Math.max(0, x[1] - x[0]); }); var o = R[ag] || (R[ag] = { n: 0, tot: 0 }); o.idle_s = s; });
+  return JSON.stringify({ data: data, ag: R, temIdle: Object.keys(IV).length > 0, temProd: Object.keys(R).some(function (k) { return R[k].tot > 0; }) });
 }
 
 
