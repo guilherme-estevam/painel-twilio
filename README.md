@@ -10,8 +10,8 @@ Painel web para acompanhar, hora a hora, as filas de atendimento de uma central 
 - **Resumo Executivo do dia**: entradas, fila agora, tempos médios com metas (TME, TMA, TPA, TMO e Idle Médio), CSAT e ocupação.
 - **Top 5 Motivos**: por que os clientes entraram na fila, com a comparação contra um dia normal da mesma semana, cobertura (quantas entradas têm motivo) e um modal com distribuição, mapa de calor por hora e tabela completa.
 - **Nível de serviço em faixas de espera**: atendidas até 20 s, de 21 s a 5 min, após 5 min e abandonos (no chat, faixas de 3 e 10 min), por hora e no dia, com a linha da meta e regra de abandono configurável.
-- **NS e Demanda por Hora**: demanda real × planejada sobre as faixas de espera, **Agentes por Hora** (escalados × disponíveis × quantos logaram, com cobertura colorida) e um checklist por hora do que pode ter derrubado o nível de serviço (absenteísmo, atrasos, TMA/TPA acima da meta, demanda, capacity e pausas fora do previsto).
-- **Taxa de ocupação dos agentes** por hora e no dia, com uma **linha de tickets tratados no assíncrono** pelos agentes que estavam na fila naquela hora, para ver se o tempo ocioso vira produção.
+- **NS e Demanda por Hora** (no 0800 e no Receptivo, cada um com a sua régua): demanda real × planejada sobre as faixas de espera, **Agentes por Hora** (escalados × disponíveis × quantos logaram, com cobertura colorida) e um checklist por hora do que pode ter derrubado o nível de serviço (absenteísmo, atrasos, TMA/TPA acima da meta, demanda, capacity e pausas fora do previsto).
+- **Taxa de ocupação dos agentes** por hora e no dia, com uma **linha de tickets tratados no assíncrono durante o Idle** (a mesma regra da coluna "No Assíncrono"), para ver se o tempo ocioso vira produção. No dia corrente, as horas que o warehouse ainda não trouxe aparecem como *aguardando*, com o horário da próxima atualização.
 - **Produção dos agentes**: atendimentos, retornos, tempos médios, **Idle**, **produção no assíncrono durante o Idle** e **tickets por hora de Idle**, ocupação e CSAT por agente, com cargo, tempo de casa (data de admissão ao passar o mouse), ordenação por coluna, filtros e cabeçalho fixo.
 - **Histórico**: um mês por vez, com gráficos por dia, tabela diária, detalhe de cada dia (mesma visão do dia, incluindo motivos, Idle e produção) e Consolidado do mês por coordenação.
 - **Mapa de filas configurável** (engrenagem do painel): cada fila vai para uma aba (ou é ignorada); fila nova aparece sozinha em Demais Filas com aviso.
@@ -47,6 +47,8 @@ Os JSON dos workflows n8n não foram publicados, porque carregam credenciais, o 
 | Recuperação | Sob demanda (webhooks) | Refaz um dia ou um intervalo de dias (eventos da Twilio até 30 dias atrás; produção do warehouse sem limite). |
 
 ## Decisões de cálculo
+
+- **Receptivo (chat)**: NS = atendidas em até 3 min ÷ entradas (meta de 80%), TMA com meta de 25 min e sem TPA; pessoas necessárias pelo Erlang C com 27 min por conversa e até 3 conversas simultâneas (9 min efetivos), espera média de até 15 min e ocupação de até 87%.
 
 - Métricas de fila e nível de serviço contam na **hora em que o cliente entrou**; a produção do agente conta na hora do atendimento.
 - Médias são sempre calculadas na tela a partir de **somas e quantidades** guardadas por bloco (nunca média de médias).
