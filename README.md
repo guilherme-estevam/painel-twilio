@@ -1,29 +1,28 @@
 # Painel Twilio
 
-Painel web para acompanhar, hora a hora, as filas de atendimento de uma central (voz e chat): quem entrou na fila, quanto esperou, se foi atendido dentro da meta, quanto tempo levou o atendimento e quão ocupados estavam os agentes. Construído com **Google Apps Script + Google Sheets**, alimentado por **workflows n8n** que consultam a **API da Twilio** (TaskRouter) e um data warehouse (Databricks).
+Painel web para acompanhar, hora a hora, as filas de atendimento de uma central (voz e chat): quem entrou na fila, quanto esperou, se foi atendido dentro da meta, por que o cliente procurou o atendimento, quanto tempo levou o atendimento, quão ocupados estavam os agentes e o que eles produziram enquanto estavam ociosos. Construído com **Google Apps Script + Google Sheets**, alimentado por **workflows n8n** que consultam a **API da Twilio** (TaskRouter) e um data warehouse (Databricks).
 
 > **Versão anonimizada, publicada só para estudo.** Nomes de pessoas, e-mails, IDs de planilhas, nomes de tabelas, produtos e a marca da empresa foram removidos ou trocados por valores fictícios (`usuario.01@exemplo.com`, `Coordenação A`, `PRODUTO A - 0800`, `tb_atendimentos`, `COLE_AQUI_O_ID_DA_PLANILHA_1`…). Não há nenhum dado real de operação ou de colaboradores neste repositório.
 
 ## O que o painel mostra
 
-- **Abas por área de atendimento**: 0800 (voz), Receptivo (chat), Ativo, VOC e Demais Filas, com filtro de filas quando a aba tem mais de uma.
-- **Resumo Executivo do dia**: entradas, atendidas, abandonos, fila agora, tempos médios e ocupação dos agentes.
-- **Nível de serviço em faixas de espera**: atendidas até 20 s, de 21 s a 5 min, após 5 min e abandonos (no chat, faixas de 3 e 10 min), por hora e no dia, com a linha da meta.
-- **Regra de abandono configurável**: desistências muito curtas ficam fora da conta, com um botão para ver o painel com todos os abandonos.
-- **Tempos médios**: TME (espera), TMA (atendimento), TPA (pós-atendimento, quando o cliente ainda está com o agente enquanto ele registra o caso) e TMO (TMA + TPA), com metas e cores.
-- **Taxa de ocupação dos agentes**: parte do tempo em Disponível ou Pós em que o agente estava com pelo menos um cliente, separando voz e chat, por hora e no dia.
-- **NS e Demanda por Hora**: demanda real × planejada sobre as faixas de espera, com um checklist por hora do que pode ter derrubado o nível de serviço (absenteísmo, atrasos, TMA/TPA acima da meta, demanda acima do previsto, capacity e pausas fora do previsto).
-- **Produção dos agentes**: atendimentos, retornos, tempos médios, ocupação e CSAT por agente, com cargo e tempo de casa, filtros de coordenação e cargo e tabela com cabeçalho fixo.
-- **Histórico**: um mês por vez, com gráficos por dia, tabela diária, detalhe de cada dia (mesma visão do dia) e Consolidado do mês por coordenação.
+- **Abas por área de atendimento**: 0800 (voz), Digital (chat, com as subabas Receptivo e Ativo), VOC e Demais Filas, com filtro de filas quando a aba tem mais de uma.
+- **Resumo Executivo do dia**: entradas, fila agora, tempos médios com metas (TME, TMA, TPA, TMO e Idle Médio), CSAT e ocupação.
+- **Top 5 Motivos**: por que os clientes entraram na fila, com a comparação contra um dia normal da mesma semana, cobertura (quantas entradas têm motivo) e um modal com distribuição, mapa de calor por hora e tabela completa.
+- **Nível de serviço em faixas de espera**: atendidas até 20 s, de 21 s a 5 min, após 5 min e abandonos (no chat, faixas de 3 e 10 min), por hora e no dia, com a linha da meta e regra de abandono configurável.
+- **NS e Demanda por Hora**: demanda real × planejada sobre as faixas de espera, **Agentes por Hora** (escalados × disponíveis × quantos logaram, com cobertura colorida) e um checklist por hora do que pode ter derrubado o nível de serviço (absenteísmo, atrasos, TMA/TPA acima da meta, demanda, capacity e pausas fora do previsto).
+- **Taxa de ocupação dos agentes** por hora e no dia, com uma **linha de tickets tratados no assíncrono** pelos agentes que estavam na fila naquela hora, para ver se o tempo ocioso vira produção.
+- **Produção dos agentes**: atendimentos, retornos, tempos médios, **Idle**, **produção no assíncrono durante o Idle** e **tickets por hora de Idle**, ocupação e CSAT por agente, com cargo, tempo de casa (data de admissão ao passar o mouse), ordenação por coluna, filtros e cabeçalho fixo.
+- **Histórico**: um mês por vez, com gráficos por dia, tabela diária, detalhe de cada dia (mesma visão do dia, incluindo motivos, Idle e produção) e Consolidado do mês por coordenação.
 - **Mapa de filas configurável** (engrenagem do painel): cada fila vai para uma aba (ou é ignorada); fila nova aparece sozinha em Demais Filas com aviso.
-- Tema claro/escuro, animações de entrada e layout sem rolagem lateral.
+- Tema claro/escuro, animações curtas (respeitando quem prefere menos movimento) e layout sem rolagem lateral.
 
 ## De onde vêm os dados
 
 | Fonte | O que traz |
 |---|---|
-| API da Twilio (TaskRouter) | Fila, entradas, abandonos e faixas de espera (estatísticas acumuladas por fila e por bloco de horário), eventos dos agentes (status, reservas) para TMA, TPA e ocupação |
-| Data warehouse (Databricks) | CSAT, TMR/TMPR do chat e dados de atendimento consolidados |
+| API da Twilio (TaskRouter) | Fila, entradas, abandonos e faixas de espera (estatísticas acumuladas por fila e por bloco de horário); eventos dos agentes (status, reservas) para TMA, TPA, ocupação e intervalos de Idle |
+| Data warehouse (Databricks) | CSAT, motivos dos tickets, TMR/TMPR do chat e produção assíncrona com o horário de cada ação |
 | Planilhas de apoio (Google Sheets) | Headcount (cargo, coordenação, admissão), histórico de gestão, férias e escala planejada |
 
 ## Arquitetura
@@ -36,22 +35,24 @@ Databricks ────┘                                              │
 ```
 
 - **n8n** consulta a API da Twilio e o data warehouse, calcula os indicadores e envia o estado do dia para o Apps Script.
-- **Apps Script** (`Code.gs`) grava o estado e o histórico numa planilha (blocos de 30 minutos, em pedaços de JSON) e serve o painel.
+- **Apps Script** (`Code.gs`) grava o estado e o histórico numa planilha (blocos de 30 minutos, em pedaços de JSON) e serve o painel. As gravações usam trava (`LockService`), porque envios simultâneos regravando a mesma aba apagavam dados.
 - **Painel** (`painel.html`) é uma página única (HTML + CSS + JS puro) que lê o estado com `google.script.run` e desenha tudo no navegador.
 
 Os JSON dos workflows n8n não foram publicados, porque carregam credenciais, o esquema e as regras internas da empresa. Em resumo:
 
 | Rotina | Quando | O que faz |
 |---|---|---|
-| Rodada da API | De hora em hora, no expediente | Lê da Twilio as estatísticas das filas e os eventos do dia e envia fila, nível de serviço, tempos e ocupação. |
-| Rodada do warehouse | De hora em hora | Envia CSAT, produção por agente e dados que só existem no warehouse. A última rodada do dia grava o histórico. |
-| Reprocessamento | Sob demanda (webhook) | Refaz um dia ou um intervalo de dias. |
+| Rodada da API | De hora em hora, no expediente | Lê da Twilio as estatísticas das filas e os eventos do dia e envia fila, nível de serviço, tempos, ocupação e intervalos de Idle. |
+| Rodada do warehouse | De hora em hora | Envia CSAT, motivos, produção por agente e produção assíncrona com horário. A última rodada do dia grava o histórico. |
+| Recuperação | Sob demanda (webhooks) | Refaz um dia ou um intervalo de dias (eventos da Twilio até 30 dias atrás; produção do warehouse sem limite). |
 
 ## Decisões de cálculo
 
 - Métricas de fila e nível de serviço contam na **hora em que o cliente entrou**; a produção do agente conta na hora do atendimento.
 - Médias são sempre calculadas na tela a partir de **somas e quantidades** guardadas por bloco (nunca média de médias).
 - **NS 20 s** = atendidas em até 20 s ÷ entradas consideradas (abandonos curtos ficam fora da conta).
+- **Idle Médio** = tempo ocioso (Disponível ou Pós sem cliente) ÷ atendimentos.
+- **Produção no Idle**: cada ticket tratado no assíncrono conta quando o horário da ação cai dentro de um intervalo de Idle do agente (medição minuto a minuto).
 
 ## Estrutura
 
