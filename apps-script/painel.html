@@ -2675,13 +2675,19 @@ function consRender(){
   var filas=Object.keys(g).map(function(k){var s=histSomar(g[k]);s.k=k;s.b=histSomar(gB[k]||[]);return s;}).sort(function(a,b){return b.entradas-a.entradas;});
   var dms=function(v,a,menor,fmt){return a==null||!isFinite(a)||v==null||!isFinite(v)?'':' '+delta(v,a,menor,fmt);};
   var tFila='<div class="cb-grid">'+filas.map(function(s){var ns=histNs(s,voz), nsB=histNs(s.b,voz), pa=s.entradas?s.abandonos/s.entradas*100:0, paB=s.b.entradas?s.b.abandonos/s.b.entradas*100:null, tme=media(s.esp_atend_soma,nTme(s)), tma=media(s.tma_soma,nTma(s));
-    return '<div class="cb-card"><div class="cb-hd"><b>'+esc(nomeCurto(s.k))+'</b><span class="tw-dim">'+fm(s.atendidas)+' atendidas</span></div>'
-      +'<div class="cb-big"><span>'+fm(s.entradas)+'</span><small>entradas</small>'+(s.b.entradas?delta(s.entradas,s.b.entradas,false):'')+'</div>'
-      +'<div class="cb-bar" title="% de abandono: '+pa.toFixed(1).replace('.',',')+'%"><i style="width:'+Math.min(100,pa).toFixed(1)+'%;background:'+corFx('vermelho')+'"></i></div>'
-      +'<div class="cb-lbl"><span>Abandono <b class="'+(pa>0?'tw-bad':'')+'">'+pa.toFixed(1).replace('.',',')+'%</b></span>'+(paB!=null?delta(pa,paB,true,null,true):'')+'</div>'
-      +'<div class="cb-key"><div><small>'+(voz?'NS 20s':(histRec()?'NS 3 min':'NS'))+'</small><span class="'+((voz||histRec())&&ns!=null?(ns>=NS_META20?'tw-ok':'tw-bad'):'')+'">'+(ns!=null?ns.toFixed(1).replace('.',',')+'%':'—')+'</span>'+(nsB!=null&&ns!=null?delta(ns,nsB,false,null,true):'')+'</div>'
-      +'<div><small>TMA</small><span>'+tempoCor(tma,'tma',aba,t(A,'tma_soma','atendidas'))+'</span>'+dms(tma,media(s.b.tma_soma,nTma(s.b)),true,ft)+'</div></div>'
-      +'<div class="cb-det">TME '+tempoCor(tme,'tme',aba,t(A,'esp_atend_soma','atendidas'))+dms(tme,media(s.b.esp_atend_soma,nTme(s.b)),true,ft)+' · CSAT '+csatNota(s.csat_n,s.csat_soma,s.csat_sat,s.csat_res_sim,s.csat_res_n,s.atendidas)+'</div></div>';}).join('')+'</div>';
+    /* 26/12/2026: card por fila no mesmo formato do card por coordenação */
+    var kvF=function(lbl,val,dl,tip){return '<div class="co-kv"'+(tip?' title="'+esc(tip)+'"':'')+'><span>'+lbl+'</span><b>'+val+'</b>'+(dl?'<em>'+dl+'</em>':'')+'</div>';};
+    var temMeta=voz||histRec(), pAt=s.entradas?s.atendidas/s.entradas*100:null, pAtB=s.b.entradas?s.b.atendidas/s.b.entradas*100:null;
+    var G=[kvF('Atendidas',fm(s.atendidas)+(pAt!=null?' <small>'+Math.round(pAt)+'%</small>':''),(pAt!=null&&pAtB!=null)?delta(pAt,pAtB,false,null,true):'','Atendidas e % das entradas'),
+      kvF(voz?'NS 20s':(histRec()?'NS 3 min':'NS'),'<span class="'+(temMeta&&ns!=null?(ns>=NS_META20?'co-ok':'co-bad'):'')+'">'+(ns!=null?ns.toFixed(1).replace('.',',')+'%':'—')+'</span>',(nsB!=null&&ns!=null)?delta(ns,nsB,false,null,true):'',voz?'Atendidas em até 20 s ÷ entradas · meta 80%':(histRec()?'Atendidas em até 3 min ÷ entradas · meta 80%':'Atendidas ÷ entradas')),
+      kvF('Abandono','<span class="'+(pa>0?'co-bad':'')+'">'+pa.toFixed(1).replace('.',',')+'%</span>',paB!=null?delta(pa,paB,true,null,true):'','Abandonos ÷ entradas'),
+      kvF('TME',tempoCor(tme,'tme',aba,t(A,'esp_atend_soma','atendidas')),(tme!=null&&s.b.entradas)?delta(tme,media(s.b.esp_atend_soma,nTme(s.b)),true,ft):'','Tempo médio de espera'),
+      kvF('TMA',tempoCor(tma,'tma',aba,t(A,'tma_soma','atendidas')),(tma!=null&&s.b.entradas)?delta(tma,media(s.b.tma_soma,nTma(s.b)),true,ft):'','Tempo médio de atendimento'+(META_TMA[aba]?' · meta '+ftMeta(META_TMA[aba]):'')),
+      kvF('CSAT',csatNota(s.csat_n,s.csat_soma,s.csat_sat,s.csat_res_sim,s.csat_res_n,s.atendidas),'','Nota média da pesquisa de satisfação (1 a 5)')];
+    return '<div class="cb-card co-card"><div class="co-hd"><b>'+esc(nomeCurto(s.k))+'</b><small>'+(A.entradas?(s.entradas/A.entradas*100).toLocaleString('pt-BR',{maximumFractionDigits:1})+'% das entradas do mês':'fila')+'</small></div>'
+      +'<div class="co-top"><div class="co-big"><span>'+fm(s.entradas)+'</span><small>entradas</small></div></div>'
+      +(s.b.entradas?'<div class="co-dl">'+delta(s.entradas,s.b.entradas,false)+'<span>vs '+histNomeMes(mA)+'</span></div>':'')
+      +'<div class="co-grid co-g3">'+G.join('')+'</div></div>';}).join('')+'</div>';
   // agentes (carregam em segundo plano: até chegarem, coordenação e ranking mostram o aviso de carregamento)
   var agOk=!!HIST.ag[m];
   var ags=(HIST.ag[m]||[]).filter(function(r){var a=histAbaDe(r);return (aba==='Todas'||a===aba)&&(!HIST.filas.length||HIST.filas.indexOf(r.fila_key)>=0);});
@@ -2704,13 +2710,22 @@ function consRender(){
     var kAt=k('Atendimentos',fm(x.atendidas),y?delta(x.atendidas,y.atendidas,false):''), kPa=k('Por agente',fm(Math.round(pa)),paB!=null?delta(pa,paB,false):'',nCo>1&&pd!=null?f1(pd)+' por agente/dia':'','Atendimentos ÷ agentes do time'),
         kPd=k('Por agente/dia',pd!=null?f1(pd):'—',pdB!=null?delta(pd,pdB,false):'','','Atendimentos ÷ dias trabalhados somados dos agentes (cada agente trabalha uma quantidade diferente de dias)'),
         kTma=k('TMA',tempoCor(tma,'tma',aba,refTma),y?dms(tma,media(y.tma_soma,nTma(y)),true,ft):''), kCs=k('CSAT',csatNota(x.csat_n,x.csat_soma,x.csat_sat,0,0,x.atendidas),cs!=null&&csB!=null?delta(cs,csB,false,function(v){return v.toFixed(2).replace('.',',');}):'');
-    var hd='<div class="cb-hd"><div class="tw-nm cb-nm">'+esc(c)+'<small>'+fm(x.n)+' agentes'+(y?' · '+fm(yN)+' em '+histNomeMes(mA):'')+'</small></div></div>';
-    if(nCo===1)return '<div class="cb-card cb-wide">'+hd+'<div class="cb-row">'+kAt+kPa+kPd+kTma+kCs+'</div>'+coDet(c,x)+'</div>';
-    return '<div class="cb-card cb-click'+(on?' cb-on':'')+'" data-c="'+esc(c)+'" onclick="consCoord(this.getAttribute(\'data-c\'))" title="Clique para ver o ranking só deste time">'+hd
-      +'<div class="cb-big"><span>'+fm(x.atendidas)+'</span><small>atendimentos</small>'+(y?delta(x.atendidas,y.atendidas,false):'')+'</div>'
-      +'<div class="cb-bar" title="'+pct.toFixed(1).replace('.',',')+'% dos atendimentos do Customer"><i style="width:'+pct.toFixed(1)+'%"></i></div>'
-      +'<div class="cb-lbl"><span><b>'+pct.toFixed(0)+'%</b> do total</span></div>'
-      +'<div class="cb-key cb-key3">'+kPa+kTma+kCs+'</div>'+coDet(c,x)+'</div>';}).join('')+'</div>';
+    /* 26/12/2026: card por coordenação reorganizado: atendimentos e participação no topo, indicadores numa grade de rótulo + valor */
+    var mxr=(ext&&XM)?mxSomaAgs(XM,cust.filter(function(o){return (o.p.coordenacao||'Sem coordenação')===c;}).map(function(o){return o.email;}),arE,DSm):null, carr=ext&&!XM;
+    var kv=function(lbl,val,dl,tip){return '<div class="co-kv"'+(tip?' title="'+esc(tip)+'"':'')+'><span>'+lbl+'</span><b>'+val+'</b>'+(dl?'<em>'+dl+'</em>':'')+'</div>';};
+    var L=[kv('Por dia',pd!=null?f1(pd):'—',pdB!=null?delta(pd,pdB,false):'','Atendimentos por agente por dia: atendimentos ÷ dias trabalhados somados dos agentes do time'),
+           kv('TMA',tempoCor(tma,'tma',aba,null),y?delta(tma,media(y.tma_soma,nTma(y)),true,ft):'',META_TMA[aba]?'Tempo médio de atendimento · meta '+ftMeta(META_TMA[aba]):'Tempo médio de atendimento')];
+    if(voz){ L.push(kv('TPA',carr?mxDim('…'):mxTpaCel(mxr.tn,mxr.ts),'','Tempo pós-atendimento · meta 1 min')); L.push(kv('TMO',carr?mxDim('…'):mxTmoCel(tma,mxr.tn,mxr.ts),'','TMA + TPA · meta 8 min')); }
+    if(ext){ L.push(kv('Idle',carr?mxDim('…'):((mxr.disp>0&&x.atendidas>0)?'<span class="idl-v">'+idleFmt(Math.max(0,mxr.disp-mxr.oc)/x.atendidas)+'</span>':'—'),'','Tempo em Disponível ou Pós sem nenhum cliente ÷ atendimentos · sem meta')); L.push(kv('Ocupação',carr?mxDim('…'):mxOcCel(mxr.disp,mxr.oc),'','% do tempo em Disponível ou Pós com cliente · meta 85%')); }
+    if(voz) L.push(kv('Assíncrono',carr?mxDim('…'):fm(mxr.pn)+(mxr.is>0?' <small>'+(mxr.pn/(mxr.is/3600)).toFixed(1).replace('.',',')+'/h</small>':''),'','Tickets do assíncrono feitos durante o Idle no 0800 · e quantos por hora de Idle'));
+    L.push(kv('CSAT',csatNota(x.csat_n,x.csat_soma,x.csat_sat,0,0,x.atendidas),(cs!=null&&csB!=null)?delta(cs,csB,false,function(v){return v.toFixed(2).replace('.',',');}):'','Nota média da pesquisa de satisfação (1 a 5)'));
+    var hd='<div class="co-hd"><b>'+esc(c)+'</b><small>'+fm(x.n)+' agentes'+(y?' · '+fm(yN)+' em '+histNomeMes(mA):'')+'</small></div>';
+    var top='<div class="co-top"><div class="co-big"><span>'+fm(x.atendidas)+'</span><small>atendimentos</small></div>'+(nCo>1?'<div class="co-pct" title="Parte dos atendimentos do Customer no mês"><b>'+pct.toFixed(0)+'%</b><small>do Customer</small></div>':'')+'</div>'
+      +(nCo>1?'<div class="co-bar"><i style="width:'+Math.min(100,pct).toFixed(1)+'%"></i></div>':'')
+      +(y?'<div class="co-dl">'+delta(x.atendidas,y.atendidas,false)+'<span>vs '+histNomeMes(mA)+'</span></div>':'');
+    var body='<div class="co-grid">'+L.join('')+'</div>';
+    if(nCo===1)return '<div class="cb-card co-card co-wide">'+hd+top+body+'</div>';
+    return '<div class="cb-card co-card cb-click'+(on?' cb-on':'')+'" data-c="'+esc(c)+'" onclick="consCoord(this.getAttribute(\'data-c\'))" title="Clique para ver o ranking só deste time">'+hd+top+body+'</div>';}).join('')+'</div>';
   var rkX=function(o){ if(!ext)return ''; if(!XM)return voz?new Array(5).join('<td>'+mxDim('…')+'</td>'):'<td>'+mxDim('…')+'</td>'; var r=mxAg(XM,o.email,arE,DSm), tma=media(o.tma_soma,nTma(o)); return voz?'<td>'+mxTpaCel(r.tn,r.ts)+'</td><td>'+mxTmoCel(tma,r.tn,r.ts)+'</td><td>'+mxOcCel(r.disp,r.oc)+'</td>'+mxIdpCel1(r):'<td>'+mxOcCel(r.disp,r.oc)+'</td>'; };
  var linA=function(o,i){return '<tr class="hist-row" onclick="histAgenteAbrir(\''+esc(o.email)+'\')" title="Clique para ver o mês completo do agente"><td class="rk-pos'+(i!=null&&i<3?' rk-top':'')+'">'+(i!=null?(i+1)+'º':'—')+'</td><td class="tw-l"><div class="tw-ag">'+avatar(o.p)+'<div class="tw-nm"><span class="nm-up">'+esc(o.p.nome)+'</span><small>'+esc(o.email)+'</small></div></div></td><td><div class="rk-tc">'+cargoPill(o.p.cargo)+'<small>'+esc(o.p.coordenacao||'—')+'</small></div></td><td>'+fm(o.dias)+'</td><td><b>'+fm(o.atendidas)+'</b>'+(HIST.aba==='Todas'&&o.areas&&Object.keys(o.areas).length>1?'<div class="rk-areas">'+Object.keys(o.areas).sort(function(x,y){return o.areas[y]-o.areas[x];}).map(function(k){return esc(k)+' '+fm(o.areas[k]);}).join(' · ')+'</div>':'')+'</td><td>'+(o.dias?(o.atendidas/o.dias).toLocaleString('pt-BR',{maximumFractionDigits:1}):'—')+'</td><td>'+tempoCor(media(o.tma_soma,nTma(o)),'tma',aba,refTma)+'</td>'+(voz?'':'<td>'+tempoCor(media(o.tmr_soma,o.tmr_n),'tmr',aba,t(A,'tmr_soma','tmr_n'))+'</td><td>'+tmprCel(o,aba,t(A,'tmpr_soma','tmpr_n'))+'</td>')+(consIdleOn(m,aba)?'<td>'+idleCel(consIdleAg(m,aba,o.email,o.atendidas),idleMesHist(m,aba)||consIdleRef(m,aba,A.atendidas))+'</td>':'')+rkX(o)+'<td>'+csatNota(o.csat_n,o.csat_soma,o.csat_sat,0,0,o.atendidas)+'</td></tr>';};
   var ncol=(voz?8:10)+(voz?4:(ext?1:0));
@@ -2794,7 +2809,7 @@ function histAgenteRender(email){
   var b=document.getElementById('agm-bg'); if(!b)return;
   b.querySelector('.mg-modal').innerHTML=mgCab('<span class="mg-av">'+avatar(p)+'</span>'+esc(p.nome)+' · '+histNomeMes(m),esc(p.coordenacao||'sem coordenação')+(p.cargo?' · '+esc(p.cargo):'')+' · '+fm(ds.length)+' dias com atendimento · '+fm(T.atendidas)+' atendimentos'+(arTxt(AR)?'<br><b>Por área de atuação no mês:</b> '+arTxt(AR)+(aba!=='Todas'?' <small>(os números abaixo mostram só '+esc(aba)+')</small>':''):''),'<button class="btn btn-sm" onclick="mgFechar(\'agm-bg\')">Fechar</button>')
    +'<div class="mg-body">'+(ds.length?cards+'<div class="sec-lbl">Dia a dia</div><div class="tw-wrap"><div class="tw-scroll"><table class="tbl tw-tbl hist-tbl agm-tbl"><thead>'+th+'</thead><tbody>'
-   +ds.slice().reverse().map(function(d){return lin(D[d],xd(d),'<b>'+dataCurta(d)+'</b> <span class="tw-dim">'+DOW[new Date(d+'T12:00:00').getDay()]+'</span>',false,d);}).join('')+'</tbody><tfoot>'+lin(T,xT,'<b>Mês</b>',true)+'</tfoot></table></div></div>':'<div class="tw-empty">Sem atendimentos neste mês para o filtro escolhido.</div>')+'</div>';
+   +ds.map(function(d){return lin(D[d],xd(d),'<b>'+dataCurta(d)+'</b> <span class="tw-dim">'+DOW[new Date(d+'T12:00:00').getDay()]+'</span>',false,d);}).join('')+'</tbody><tfoot>'+lin(T,xT,'<b>Mês</b>',true)+'</tfoot></table></div></div>':'<div class="tw-empty">Sem atendimentos neste mês para o filtro escolhido.</div>')+'</div>';
 }
 
 function pniHtml(){ if(window.TEST_DATA)return '';
@@ -4814,6 +4829,27 @@ div.prod-scroll td small,div.prod-scroll td .tw-sub{font-size:9.5px}
 .dnc-sk{flex:1;height:26px;border-radius:999px;background:linear-gradient(90deg,var(--bg-tint3),var(--bg-tint),var(--bg-tint3));background-size:200% 100%;animation:dnsSk 1.2s ease-in-out infinite}
 
 
+
+/* Consolidado: card por coordenação (26/12/2026) */
+.co-card{display:flex;flex-direction:column;gap:9px;padding:14px 14px 12px;text-align:left}
+.co-hd{display:flex;flex-direction:column;gap:2px;min-width:0}.co-hd b{font-size:14px;font-weight:800;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.co-hd small{font-size:11px;color:var(--mut)}
+.co-top{display:flex;align-items:flex-end;justify-content:space-between;gap:8px}
+.co-big span{display:block;font-size:26px;font-weight:800;line-height:1;color:var(--ink);font-variant-numeric:tabular-nums;letter-spacing:-.5px}.co-big small{display:block;font-size:11px;color:var(--mut);margin-top:4px}
+.co-pct{text-align:right}.co-pct b{display:block;font-size:16px;font-weight:800;line-height:1;color:var(--ink);font-variant-numeric:tabular-nums}.co-pct small{display:block;font-size:10.5px;color:var(--mut);margin-top:4px}
+.co-bar{height:6px;border-radius:999px;background:var(--bdr);overflow:hidden}.co-bar i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#6d28d9,#a78bfa)}
+.co-dl{display:flex;align-items:center;gap:6px;font-size:11px}.co-dl span{color:var(--mut)}
+.co-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;padding-top:10px;border-top:1px solid var(--bdr)}
+.co-kv{display:flex;flex-direction:column;align-items:flex-start;gap:3px;padding:7px 9px;border-radius:10px;background:var(--bg-tint,rgba(124,58,237,.05));min-width:0}
+.co-kv>span{font-size:9.5px;font-weight:800;letter-spacing:.5px;text-transform:uppercase;color:var(--mut)}
+.co-kv b span{text-transform:none}.co-grid:not(.co-g3) .co-kv:last-child:nth-child(odd){grid-column:1/-1}
+.co-kv b{font-size:15px;font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums;white-space:nowrap}.co-kv b small{font-size:10.5px;font-weight:600;color:var(--mut)}
+.co-kv em{font-style:normal;font-size:10.5px;line-height:1}
+.co-wide .co-grid{grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}
+.co-g3{grid-template-columns:repeat(3,minmax(0,1fr))}.co-kv b .co-ok{color:#15803d}.co-kv b .co-bad{color:#dc2626}body.dark .co-kv b .co-ok{color:#4ade80}body.dark .co-kv b .co-bad{color:#f87171}
+.co-kv b .tv{font-size:inherit;font-weight:inherit;background:none!important;padding:0!important;border:0!important;box-shadow:none!important}.co-kv b .tv::before{display:none!important}
+.co-kv b .idl-v{font-size:inherit!important;font-weight:inherit!important;color:#6d28d9}.co-kv b .idl-v::before{display:none!important}body.dark .co-kv b .idl-v{color:#a78bfa}
+.co-kv b .tv-ok{color:#15803d}.co-kv b .tv-warn{color:#b45309}.co-kv b .tv-bad{color:#dc2626}
+body.dark .co-kv b .tv-ok{color:#4ade80}body.dark .co-kv b .tv-warn{color:#fbbf24}body.dark .co-kv b .tv-bad{color:#f87171}
 </style>
 <script>
 /* ===== Por Que o Nível de Serviço Caiu? · 0800 · homologação (link com ?homolog=1) =====
