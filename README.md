@@ -1,0 +1,77 @@
+# Painel Twilio
+
+Painel web para acompanhar, hora a hora, as filas de atendimento de uma central (voz e chat): quem entrou na fila, quanto esperou, se foi atendido dentro da meta, quanto tempo levou o atendimento e quão ocupados estavam os agentes. Construído com **Google Apps Script + Google Sheets**, alimentado por **workflows n8n** que consultam a **API da Twilio** (TaskRouter) e um data warehouse (Databricks).
+
+> **Versão anonimizada, publicada só para estudo.** Nomes de pessoas, e-mails, IDs de planilhas, nomes de tabelas, produtos e a marca da empresa foram removidos ou trocados por valores fictícios (`usuario.01@exemplo.com`, `Coordenação A`, `PRODUTO A - 0800`, `tb_atendimentos`, `COLE_AQUI_O_ID_DA_PLANILHA_1`…). Não há nenhum dado real de operação ou de colaboradores neste repositório.
+
+## O que o painel mostra
+
+- **Abas por área de atendimento**: 0800 (voz), Receptivo (chat), Ativo, VOC e Demais Filas, com filtro de filas quando a aba tem mais de uma.
+- **Resumo Executivo do dia**: entradas, atendidas, abandonos, fila agora, tempos médios e ocupação dos agentes.
+- **Nível de serviço em faixas de espera**: atendidas até 20 s, de 21 s a 5 min, após 5 min e abandonos (no chat, faixas de 3 e 10 min), por hora e no dia, com a linha da meta.
+- **Regra de abandono configurável**: desistências muito curtas ficam fora da conta, com um botão para ver o painel com todos os abandonos.
+- **Tempos médios**: TME (espera), TMA (atendimento), TPA (pós-atendimento, quando o cliente ainda está com o agente enquanto ele registra o caso) e TMO (TMA + TPA), com metas e cores.
+- **Taxa de ocupação dos agentes**: parte do tempo em Disponível ou Pós em que o agente estava com pelo menos um cliente, separando voz e chat, por hora e no dia.
+- **NS e Demanda por Hora**: demanda real × planejada sobre as faixas de espera, com um checklist por hora do que pode ter derrubado o nível de serviço (absenteísmo, atrasos, TMA/TPA acima da meta, demanda acima do previsto, capacity e pausas fora do previsto).
+- **Produção dos agentes**: atendimentos, retornos, tempos médios, ocupação e CSAT por agente, com cargo e tempo de casa, filtros de coordenação e cargo e tabela com cabeçalho fixo.
+- **Histórico**: um mês por vez, com gráficos por dia, tabela diária, detalhe de cada dia (mesma visão do dia) e Consolidado do mês por coordenação.
+- **Mapa de filas configurável** (engrenagem do painel): cada fila vai para uma aba (ou é ignorada); fila nova aparece sozinha em Demais Filas com aviso.
+- Tema claro/escuro, animações de entrada e layout sem rolagem lateral.
+
+## De onde vêm os dados
+
+| Fonte | O que traz |
+|---|---|
+| API da Twilio (TaskRouter) | Fila, entradas, abandonos e faixas de espera (estatísticas acumuladas por fila e por bloco de horário), eventos dos agentes (status, reservas) para TMA, TPA e ocupação |
+| Data warehouse (Databricks) | CSAT, TMR/TMPR do chat e dados de atendimento consolidados |
+| Planilhas de apoio (Google Sheets) | Headcount (cargo, coordenação, admissão), histórico de gestão, férias e escala planejada |
+
+## Arquitetura
+
+```
+API da Twilio ─┐
+               ├─► n8n (agendado, de hora em hora) ──► Apps Script (doPost) ──► Google Sheets (estado + histórico)
+Databricks ────┘                                              │
+                                                              └──► painel.html (doGet) ◄── navegador
+```
+
+- **n8n** consulta a API da Twilio e o data warehouse, calcula os indicadores e envia o estado do dia para o Apps Script.
+- **Apps Script** (`Code.gs`) grava o estado e o histórico numa planilha (blocos de 30 minutos, em pedaços de JSON) e serve o painel.
+- **Painel** (`painel.html`) é uma página única (HTML + CSS + JS puro) que lê o estado com `google.script.run` e desenha tudo no navegador.
+
+Os JSON dos workflows n8n não foram publicados, porque carregam credenciais, o esquema e as regras internas da empresa. Em resumo:
+
+| Rotina | Quando | O que faz |
+|---|---|---|
+| Rodada da API | De hora em hora, no expediente | Lê da Twilio as estatísticas das filas e os eventos do dia e envia fila, nível de serviço, tempos e ocupação. |
+| Rodada do warehouse | De hora em hora | Envia CSAT, produção por agente e dados que só existem no warehouse. A última rodada do dia grava o histórico. |
+| Reprocessamento | Sob demanda (webhook) | Refaz um dia ou um intervalo de dias. |
+
+## Decisões de cálculo
+
+- Métricas de fila e nível de serviço contam na **hora em que o cliente entrou**; a produção do agente conta na hora do atendimento.
+- Médias são sempre calculadas na tela a partir de **somas e quantidades** guardadas por bloco (nunca média de médias).
+- **NS 20 s** = atendidas em até 20 s ÷ entradas consideradas (abandonos curtos ficam fora da conta).
+
+## Estrutura
+
+```
+apps-script/
+  Code.gs          servidor (doGet/doPost, gravação do estado e do histórico, mapa de filas, configurações)
+  painel.html      interface completa do painel
+  appsscript.json  manifesto do projeto
+```
+
+## Como implantar (para estudo)
+
+1. Crie uma planilha no Google Sheets e um projeto Apps Script ligado a ela.
+2. Copie `Code.gs`, `painel.html` e `appsscript.json` para o projeto.
+3. Em `Code.gs`, troque os `COLE_AQUI_O_ID_DA_PLANILHA_…` pelos IDs das suas planilhas (estado/histórico e planilhas de apoio).
+4. Implante como **App da Web** (Implantar → Nova implantação).
+5. Envie um estado de teste por POST para a URL da implantação (no formato esperado por `doPost`) ou adapte o seu próprio fluxo de dados.
+
+Sem um fluxo de dados configurado, o painel abre vazio: ele foi feito para receber o estado de processos externos (no original, o n8n).
+
+## Tecnologias
+
+Google Apps Script · Google Sheets · HTML/CSS/JavaScript puro · n8n · API da Twilio (TaskRouter) · SQL (Databricks)
