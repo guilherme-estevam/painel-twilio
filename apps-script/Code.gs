@@ -1847,3 +1847,27 @@ function fechApi_(rows) {
   return rows;
 }
 
+
+
+/* ===== Mês por agente e por dia (26/12/2026): Ocupação, Idle, TPA/TMO e produção no assíncrono durante o Idle =====
+   Mesmas fontes e regras do histórico do dia: ocupação e Idle da API (api_ocup; Databricks só nos dias sem API), TPA da API
+   (api_tpa; hist_tpa nos dias sem API), produção no assíncrono dentro dos intervalos de Idle do 0800 (idle_iv × prod_async).
+   Saída: ag[email][data] = [disp0800, comCliente0800, dispReceptivo, comClienteReceptivo, ligacoesTpa, somaTpa_s, ticketsNoIdle, idle_s] */
+function getMesExtra(de, ate) {
+  de = String(de || '').slice(0, 10); ate = String(ate || '').slice(0, 10);
+  var ck = 'mex2|' + de + '|' + ate, cache = CacheService.getScriptCache();
+  try { var nc = Number(cache.get(ck + '|n') || 0); if (nc) { var ps = cache.getAll(Array.apply(null, Array(nc)).map(function (_, i) { return ck + '|' + i; })), hit = ''; for (var i = 0; i < nc; i++) { if (ps[ck + '|' + i] == null) { hit = null; break; } hit += ps[ck + '|' + i]; } if (hit) return hit; } } catch (eC) {}
+  var f = function (d) { return d >= de && d <= ate; }, A = {}, temApi = {}, temTpa = {}, IV = {};
+  var nk = function (e) { return String(e || '').trim().toLowerCase(); };
+  var pega = function (e, d) { var k = nk(e); if (!k || !d) return null; var a = A[k] || (A[k] = {}); return a[d] || (a[d] = [0, 0, 0, 0, 0, 0, 0, 0]); };
+  lerHist_('api_ocup', COL_AOC, f).forEach(function (r) { temApi[r.data] = 1; var x = pega(r.agente, r.data); if (!x) return; var disp = Number(r.disp) || 0, oc = Math.min(Number(r.oc) || 0, disp); if (Number(r.v)) { x[0] += disp; x[1] += oc; } else if (Number(r.r)) { x[2] += disp; x[3] += oc; } });
+  lerHist_('hist_ocupacao_v3', COL_HOC, f).forEach(function (r) { if (temApi[r.data]) return; var x = pega(r.agente, r.data); if (!x) return; var disp = Number(r.seg_disponivel) || 0, oc = Math.min(Number(r.seg_com_cliente) || 0, disp); if (Number(r.atendeu_0800) === 1) { x[0] += disp; x[1] += oc; } else if (Number(r.atendeu_receptivo) === 1) { x[2] += disp; x[3] += oc; } });
+  lerHist_('api_tpa', COL_ATPA, f).forEach(function (r) { temTpa[r.data] = 1; var x = pega(r.agente, r.data); if (!x) return; x[4] += Number(r.n) || 0; x[5] += Number(r.s) || 0; });
+  lerHist_('hist_tpa', COL_HTPA, f).forEach(function (r) { if (temTpa[r.data]) return; var x = pega(r.agente, r.data); if (!x) return; x[4] += Number(r.ligacoes) || 0; x[5] += Number(r.tpa_soma_s) || 0; });
+  lerHist_('idle_iv', COL_IDLE, f).forEach(function (r) { var iv = []; try { iv = JSON.parse(r.iv) || []; } catch (e) {} IV[r.data + '|' + nk(r.agente)] = iv; var x = pega(r.agente, r.data); if (!x) return; iv.forEach(function (z) { x[7] += Math.max(0, z[1] - z[0]); }); });
+  lerHist_('prod_async', COL_PRODA, f).forEach(function (r) { var iv = IV[r.data + '|' + nk(r.agente)]; if (!iv || !iv.length) return; var hs = []; try { hs = JSON.parse(r.horas) || []; } catch (e) {} var x = pega(r.agente, r.data); if (!x) return; hs.forEach(function (s) { for (var i = 0; i < iv.length; i++) { if (s >= iv[i][0] && s < iv[i][1]) { x[6]++; break; } } }); });
+  Object.keys(A).forEach(function (k) { Object.keys(A[k]).forEach(function (d) { A[k][d] = A[k][d].map(function (v) { return Math.round(v); }); }); });
+  var out = JSON.stringify({ de: de, ate: ate, ag: A });
+  try { var parts = {}, N = 90000, k = 0; for (var p = 0; p < out.length; p += N) parts[ck + '|' + (k++)] = out.slice(p, p + N); parts[ck + '|n'] = String(k); cache.putAll(parts, 1800); } catch (eP) {}
+  return out;
+}
