@@ -2,7 +2,7 @@
 
 Painel web para acompanhar, hora a hora, as filas de atendimento de uma central (voz e chat): quem entrou na fila, quanto esperou, se foi atendido dentro da meta, por que o cliente procurou o atendimento, quanto tempo levou o atendimento, quão ocupados estavam os agentes e o que eles produziram enquanto estavam ociosos. Construído com **Google Apps Script + Google Sheets**, alimentado por **workflows n8n** que consultam a **API da Twilio** (TaskRouter) e um data warehouse (Databricks).
 
-> **Versão anonimizada, publicada só para estudo.** Nomes de pessoas, e-mails, IDs de planilhas, nomes de tabelas, produtos e a marca da empresa foram removidos ou trocados por valores fictícios (`usuario.01@exemplo.com`, `Coordenação A`, `PRODUTO A - 0800`, `tb_atendimentos`, `COLE_AQUI_O_ID_DA_PLANILHA_1`…). Não há nenhum dado real de operação ou de colaboradores neste repositório.
+> **Sobre esta versão:** este repositório é uma versão de portfólio. Todos os dados são fictícios (`usuario.01@exemplo.com`, `Coordenação A`, `PRODUTO A - 0800`, `tb_atendimentos`), os IDs de planilhas foram trocados por marcadores (`COLE_AQUI_O_ID_DA_PLANILHA_1`…) e os nomes de pessoas, de produtos e a marca da empresa foram substituídos. Os fluxos do n8n não foram incluídos, porque carregam credenciais e regras internas da operação.
 
 ## O que o painel mostra
 
@@ -63,7 +63,7 @@ apps-script/
   appsscript.json  manifesto do projeto
 ```
 
-## Como implantar (para estudo)
+## Como executar
 
 1. Crie uma planilha no Google Sheets e um projeto Apps Script ligado a ela.
 2. Copie `Code.gs`, `painel.html` e `appsscript.json` para o projeto.
@@ -71,7 +71,7 @@ apps-script/
 4. Implante como **App da Web** (Implantar → Nova implantação).
 5. Envie um estado de teste por POST para a URL da implantação (no formato esperado por `doPost`) ou adapte o seu próprio fluxo de dados.
 
-Sem um fluxo de dados configurado, o painel abre vazio: ele foi feito para receber o estado de processos externos (no original, o n8n).
+Sem um fluxo de dados configurado, o painel abre vazio: ele foi feito para receber o estado de processos externos (em produção, o n8n).
 
 ## Tecnologias
 
