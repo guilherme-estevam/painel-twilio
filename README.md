@@ -48,6 +48,8 @@ Os JSON dos workflows n8n não foram publicados, porque carregam credenciais, o 
 
 ## Decisões de cálculo
 
+- **Histórico do mês e Consolidado**: TPA, TMO (TMA + TPA), Ocupação, Idle Médio e produção no assíncrono durante o Idle por dia, por coordenação e por agente, com as mesmas regras e metas do histórico do dia (TPA 1 min, TMO 8 min, Ocupação 85%). Os números do mês usam só os dias fechados, para o Histórico e o Consolidado mostrarem o mesmo valor. O modal do agente traz o resumo do mês comparado ao time e o dia a dia.
+
 - **Fila ao fechamento**: clientes na fila às 20h00 em ponto (a operação vai das 8h às 20h todos os dias), seguidos pelos eventos da API da Twilio até o fim do dia seguinte: desistiram (saíram sem atendimento), atendidos depois das 20h ou ficaram para o dia seguinte (atendidos na abertura). No chat a tarefa é a mesma de um dia para o outro; o warehouse registra a conversa de novo no dia do atendimento, por isso essa conta vem da API.
 
 - **Receptivo (chat)**: NS = atendidas em até 3 min ÷ entradas (meta de 80%), TMA com meta de 25 min e sem TPA; pessoas necessárias pelo Erlang C com 27 min por conversa e até 3 conversas simultâneas (9 min efetivos), espera média de até 15 min e ocupação de até 87%.
