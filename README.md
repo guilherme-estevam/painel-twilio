@@ -61,6 +61,7 @@ Os JSON dos workflows n8n não foram publicados, porque carregam credenciais, o 
 - **Idle Médio** = tempo ocioso (Disponível ou Pós sem cliente) ÷ atendimentos.
 - **Produção no Idle**: cada ticket tratado no assíncrono conta quando o horário da ação cai dentro de um intervalo de Idle do agente (medição minuto a minuto).
 - **Slots preenchidos**: soma do tempo de cada conversa aberta ÷ (tempo em Disponível ou Pós × slots que o agente tinha naquele momento). Os slots vêm dos eventos de mudança de capacidade da Twilio ao longo do dia; conversas além dos slots não passam de 100% e contas de administração ficam de fora. O cálculo roda logo depois da rodada principal de cada hora, para ocupação e slots chegarem juntos e com as mesmas horas fechadas.
+- **Motivo do atendimento**: no chat, o motivo do ticket da conversa; quando a conversa trata de um ticket que já existia, vale o ticket em que o agente registrou o atendimento. Na voz, que não guarda ticket, vale o ticket do mesmo cliente em que o atendimento da ligação foi registrado (de 5 min antes a 60 min depois do início) e, na falta dele, o ticket com motivo aberto mais perto da ligação. Tickets sem motivo, como o automático aberto na chegada da ligação e depois mesclado, não contam.
 
 ## Estrutura
 
