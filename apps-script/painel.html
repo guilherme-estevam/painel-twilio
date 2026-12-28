@@ -5505,5 +5505,135 @@ function dnsVigiaVisivel(box, key) {
   card.__dnsRo.observe(card);
 }
 </script>
+<script>
+/* ===== 28/12/2026 Ocupação do Receptivo unificada (ocupação + slots preenchidos) =====
+   Os dois números saem do mesmo cálculo (eventos da Twilio, rodado logo depois da rodada principal de cada hora) e usam o mesmo corte de
+   horas fechadas da ocupação. Ocupação = tempo em Disponível ou Pós com pelo menos 1 conversa. Slots preenchidos = conversas abertas ÷ slots
+   (concierge + WhatsApp) que os agentes tinham em cada momento, no mesmo tempo. */
+var SLOTS = {}, SLOTS_ANIM = {};
+function slotsAte_(){ try{ return (EST&&EST.ocupacao&&EST.ocupacao.ate)||''; }catch(e){ return ''; } }
+function slotsBuscar(data){ var c=SLOTS[data]=SLOTS[data]||{v:null}; if(c.carregando)return; c.carregando=true; var ate=slotsAte_();
+  try{ google.script.run.withSuccessHandler(function(s){ c.carregando=false; c.t=Date.now(); c.ate=ate; try{ c.v=(JSON.parse(s)||{}).linhas||[]; }catch(e){ c.v=c.v||[]; }
+      try{ rAll(); }catch(e){} try{ if(typeof HDIA!=='undefined'&&HDIA&&HDIA.data===data&&typeof histDiaRender==='function')histDiaRender(); }catch(e){} })
+    .withFailureHandler(function(){ c.carregando=false; c.t=Date.now(); if(!c.v)c.v=[]; }).getSlotsDia(data); }catch(e){ c.carregando=false; } }
+/* busca de novo quando a rodada da hora chega (o horário do status muda) e mais uma vez 90 s depois, quando os slots já foram gravados */
+function slotsPrecisa_(data){ var c=SLOTS[data]; if(!c||!c.v)return true; if(c.carregando)return false; var hoje=(EST&&EST.data===data); if(hoje&&c.ate!==slotsAte_()){ setTimeout(function(){ var x=SLOTS[data]; if(x&&!x.carregando){ x.t=0; slotsBuscar(data); } },90000); return true; } return Date.now()-(c.t||0)>5*60e3; }
+function slotsNum(v){ var n=Number(String(v==null?'':v).replace(',','.')); return isFinite(n)?n:0; }
+function slotsDec(v,d){ return (v==null||!isFinite(v))?'—':v.toFixed(d==null?2:d).replace('.',','); }
+function suUnid_(u,meia){ return meia?(Math.floor(u/2)+'h'+(u%2?'30':'')):(u+'h'); }
+function suCard(data,aba){
+  var c=SLOTS[data]; if(!c||!c.v||!c.v.length) return '';
+  var meia=(typeof MEIA!=='undefined'&&MEIA&&aba&&MEIA[aba])?true:((typeof OCUP_MEIA!=='undefined'&&OCUP_MEIA)?true:false), corte=null; try{ corte=ocupCorteMin_(slotsAte_(),data); }catch(e){}
+  var L=c.v.map(function(r){ var o={ag:String(r.agente||'')}; ['hr','disp','cap_s','uso_s','cap_c','uso_c','cap_w','uso_w','n0','n1','n2','n3','n0p'].forEach(function(k){o[k]=slotsNum(r[k]);}); var b=String(r.blk==null?'':r.blk).trim(); o.blk=b===''?o.hr*2:slotsNum(b); o.u=meia?o.blk:Math.floor(o.blk/2); return o; })
+    .filter(function(o){ return o.disp>0&&o.cap_s>0&&(corte==null||(o.u+1)*(meia?30:60)<=corte); });
+  if(!L.length) return '';
+  var T={disp:0,cap_s:0,uso_s:0,cap_c:0,uso_c:0,cap_w:0,uso_w:0,n0:0,n1:0,n2:0,n3:0,n0p:0}, U={}, ags={};
+  L.forEach(function(o){ ags[o.ag]=1; var x=U[o.u]||(U[o.u]={disp:0,cap_s:0,uso_s:0,n0:0,n0p:0,ags:{}}); x.ags[o.ag]=1; Object.keys(T).forEach(function(k){ T[k]+=o[k]; if(k in x)x[k]+=o[k]; }); });
+  var pOc=(T.disp-T.n0)/T.disp*100, pSl=T.uso_s/T.cap_s*100, cap=T.cap_s/T.disp, uso=T.uso_s/T.disp, nAg=Object.keys(ags).length, f=ocupFaixa(pOc);
+  var semD=(T.n0-T.n0p)/T.disp*100, semP=T.n0p/T.disp*100, ate=slotsAte_(), hojeD=(EST&&EST.data===data);
+  var anim=!SLOTS_ANIM[data+(meia?'m':'h')]; SLOTS_ANIM[data+(meia?'m':'h')]=1;
+  var nB=Math.max(1,Math.ceil(cap-0.05)), bol='';
+  for(var i=0;i<nB;i++){ var fr=Math.max(0,Math.min(1,uso-i)), parte=Math.max(0,Math.min(1,cap-i)); bol+='<span class="sl-slot'+(parte<0.999?' sl-parte':'')+'" style="--f:'+(fr*100).toFixed(1)+'%;--i:'+i+'" title="Slot '+(i+1)+': ocupado '+Math.round(fr*100)+'% do tempo"><i></i></span>'; }
+  var seg=[['n0','Sem conversa','sl-c0'],['n1','1 conversa','sl-c1'],['n2','2 conversas','sl-c2'],['n3','3 ou mais','sl-c3']];
+  var barra=seg.map(function(s,i){ var v=T[s[0]]/T.disp*100; return v>0?'<i class="'+s[2]+'" style="width:'+v.toFixed(2)+'%;--i:'+i+'" title="'+s[1]+': '+Math.round(v)+'% do tempo"></i>':''; }).join('');
+  var leg=seg.map(function(s){ return '<span><i class="'+s[2]+'"></i>'+s[1]+' <b>'+Math.round(T[s[0]]/T.disp*100)+'%</b></span>'; }).join('');
+  var ch='<span class="sl-ch"><b>Concierge</b> '+(T.cap_c?Math.round(T.uso_c/T.cap_c*100)+'%':'—')+' <em>'+slotsDec(T.cap_c/T.disp)+' slots</em></span>'+(T.cap_w>0?'<span class="sl-ch sl-ch-w"><b>WhatsApp</b> '+Math.round(T.uso_w/T.cap_w*100)+'% <em>'+slotsDec(T.cap_w/T.disp)+' slots</em></span>':'');
+  var us=Object.keys(U).map(Number).sort(function(a,b){return a-b;}), j=0;
+  var cols=us.map(function(u){ var x=U[u], po=x.disp?(x.disp-x.n0)/x.disp*100:0, ps=x.cap_s?x.uso_s/x.cap_s*100:0, cs=x.disp?x.cap_s/x.disp:0, ue=x.disp?x.uso_s/x.disp:0, sd=x.disp?(x.n0-x.n0p)/x.disp*100:0, sp=x.disp?x.n0p/x.disp*100:0, lb=suUnid_(u,meia);
+    return '<div class="sl-h su-h" style="--i:'+(j++)+'"><div class="su-vs">'+Math.round(ps)+'%</div><div class="su-vo">'+Math.round(po)+'%</div>'
+      +'<div class="sl-tr su-tr"><i class="su-fo" style="height:'+po.toFixed(1)+'%"></i><i class="sl-f su-fs" style="height:'+ps.toFixed(1)+'%"></i></div>'
+      +'<div class="sl-hl">'+lb+'</div>'+(meia?'':'<div class="sl-hs">'+slotsDec(cs,1)+' slots</div>')
+      +'<div class="sl-tip"><b>'+lb+'</b><span>Ocupação <b class="su-tc">'+Math.round(po)+'%</b> · sem cliente: '+Math.round(sd)+'% Disponível, '+Math.round(sp)+'% Pós</span><span>Slots preenchidos <b>'+Math.round(ps)+'%</b></span><span>Slots por agente <b>'+slotsDec(cs)+'</b> · em uso <b>'+slotsDec(ue)+'</b></span><span>Agentes <b>'+Object.keys(x.ags).length+'</b></span></div></div>'; }).join('');
+  return '<div class="tw-card oc-card su-card'+(anim?' sl-anim':'')+'"><div class="tw-body su-body">'
+    +'<div class="sl-main"><div class="tw-k">Ocupação do dia · agentes que atenderam o Receptivo'+(typeof TAGH!=='undefined'?TAGH:'')+'</div>'
+      +'<div class="su-duo">'
+        +'<div class="su-kpi"><div class="su-kh"><span class="su-n" data-slcnt="'+pOc.toFixed(1)+'" style="color:'+f.c+'">'+Math.round(pOc)+'%</span><em class="oc-chip" style="color:'+f.c+';border-color:'+f.c+'">'+f.t+'</em></div><b>Ocupação</b><small>do tempo com pelo menos 1 conversa</small><div class="su-mb"><i class="su-mbo" style="width:'+pOc.toFixed(1)+'%"></i></div></div>'
+        +'<div class="su-kpi su-kpi2"><div class="su-kh"><span class="su-n su-ns" data-slcnt="'+pSl.toFixed(1)+'">'+Math.round(pSl)+'%</span><span class="sl-novo">novo</span></div><b>Slots preenchidos</b><small>da capacidade de atendimento usada</small><div class="su-mb"><i class="su-mbs" style="width:'+pSl.toFixed(1)+'%"></i></div></div>'
+        +'<div class="su-agm"><div class="sl-slots">'+bol+'</div><div class="sl-agt">Agente médio: <b>'+slotsDec(cap)+' slots</b>, <b>'+slotsDec(uso)+'</b> em uso</div></div>'
+      +'</div>'
+      +'<div class="oc-txt">Do tempo em que estavam <b>Disponíveis ou em Pós</b>, os agentes do Receptivo passaram <b style="color:#0891b2">'+Math.round(pOc)+'%</b> com pelo menos 1 conversa e <b>'+Math.round(100-pOc)+'%</b> sem nenhum cliente (<b>'+Math.round(semD)+'%</b> em Disponível e <b style="color:#f59e0b">'+Math.round(semP)+'%</b> em Pós). Da capacidade de atendimento, <b style="color:#4f46e5">'+Math.round(pSl)+'%</b> dos slots estiveram preenchidos.'+(function(){ var sobra=Math.round(100-pSl), sem=Math.min(sobra,Math.round(100-pOc)), vago=Math.max(0,sobra-sem); return sobra>0?' Os outros <b>'+sobra+'%</b> não foram usados: <b>'+sem+'%</b> com o agente sem nenhum cliente e <b>'+vago+'%</b> em slots vagos enquanto ele já atendia (com menos conversas do que os slots que tinha).':''; })()+'</div>'
+      +'<div class="sl-k2">Quanto tempo os agentes ficaram com…</div><div class="sl-dist">'+barra+'</div><div class="sl-leg">'+leg+'</div>'
+      +'<div class="sl-chs">'+ch+'</div>'
+      +'<div class="oc-foot">'+fm(nAg)+' agente'+(nAg===1?'':'s')+' · '+slotsDec(T.disp/3600,1)+' h em Disponível ou Pós · '+slotsDec(T.cap_s/3600,1)+' slot-horas oferecidas, '+slotsDec(T.uso_s/3600,1)+' usadas'+(hojeD&&ate?' · status da Twilio até '+esc(String(ate).replace(':','h')):'')+'</div></div>'
+    +'<div class="sl-side"><div class="tw-k">Por '+(meia?'meia hora':'hora')+' <span class="tw-dim">· passe o mouse para ver o detalhe</span></div><div class="su-lg"><span><i class="su-lo"></i>Ocupação</span><span><i class="su-ls"></i>Slots preenchidos</span></div><div class="sl-hrs'+(meia?' su-meia':'')+'">'+cols+'</div></div>'
+    +'</div><div class="oc-rod"><b>Como ler:</b> <b>ocupação</b> = parte do tempo em <b>Disponível ou Pós</b> na Twilio com pelo menos 1 conversa do Receptivo (várias ao mesmo tempo contam uma vez). <b>Slots preenchidos</b> = conversas abertas ÷ slots que os agentes tinham (concierge + WhatsApp; a maioria tem 3), no mesmo tempo. Exemplo: com 3 slots e 2 conversas, a ocupação conta 100% e os slots, 67%. A distância entre as duas barras são slots vagos enquanto o agente já atendia. Contas de administração ficam de fora.</div></div>';
+}
+function slotsAnimar(){ try{ if(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)return; }catch(e){}
+  document.querySelectorAll('.sl-anim [data-slcnt]:not([data-ok])').forEach(function(el){ el.setAttribute('data-ok','1'); var v=Number(el.getAttribute('data-slcnt'))||0, t0=null, dur=900;
+    var passo=function(ts){ if(!t0)t0=ts; var p=Math.min(1,(ts-t0)/dur), e=1-Math.pow(1-p,3); el.textContent=Math.round(v*e)+'%'; if(p<1)requestAnimationFrame(passo); }; el.textContent='0%'; requestAnimationFrame(passo); }); }
+(function(){ if(typeof rOcupacao!=='function')return; var _ro=rOcupacao;
+  rOcupacao=function(aba){ var h=_ro.apply(this,arguments);
+    try{ if(/recep/i.test(String(aba))&&typeof EST!=='undefined'&&EST&&EST.data){ var d=EST.data; if(slotsPrecisa_(d)) slotsBuscar(d); var u=suCard(d,aba); if(u){ setTimeout(slotsAnimar,40);
+        /* mantém o que vem antes do card antigo (botão Por Hora | Por 30 Min) e fecha os blocos que ele abriu */
+        var k=h.indexOf('<div class="tw-card oc-card'); if(k<0) return u; var pre=h.slice(0,k), ab=(pre.match(/<div\b/g)||[]).length-(pre.match(/<\/div>/g)||[]).length;
+        return pre+u+new Array(Math.max(0,ab)+1).join('</div>'); } } }catch(e){ console.error(e); }
+    return h; }; })();
+/* "Como É Calculado": bloco dos slots preenchidos */
+(function(){ if(typeof ocxAbrir!=='function')return; var _ox=ocxAbrir; ocxAbrir=function(){ var r=_ox.apply(this,arguments);
+  try{ var bd=document.querySelector('.ocx .ocx-bd'); if(bd&&!bd.querySelector('.su-ocx')){ var d=document.createElement('div'); d.className='su-ocx'; d.innerHTML='<h3>Slots preenchidos (Receptivo)</h3><p>No Receptivo cada agente atende várias conversas ao mesmo tempo, até o número de <b>slots</b> que tem na Twilio (concierge + WhatsApp; a maioria tem 3, alguns 1 ou 2). Os slots de cada agente são acompanhados ao longo do dia: quem passa para o 0800 deixa de contar no Receptivo naquele período.</p><p><b>Slots preenchidos</b> = soma do tempo de cada conversa aberta ÷ (tempo em Disponível ou Pós × slots que o agente tinha). Uma conversa conta do aceite até o fim (inclusive o pós). Conversas além dos slots não passam de 100%. Contas de administração (50 slots) ficam de fora.</p><p>A <b>ocupação</b> diz se havia alguém atendendo; os <b>slots preenchidos</b> dizem quanto da capacidade foi usada. Com 3 slots e 2 conversas: ocupação 100%, slots 67%.</p>'; bd.appendChild(d); } }catch(e){} return r; }; })();
+</script>
+<style>
+/* Ocupação do Receptivo unificada (homologação) */
+.tw-card.su-card{overflow:visible}
+.tw-card.su-card .tw-body.su-body{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:24px;align-items:stretch}
+@media (max-width:980px){.tw-card.su-card .tw-body.su-body{grid-template-columns:1fr}}
+.sl-main{display:flex;flex-direction:column;gap:10px;min-width:0}
+.sl-side{display:flex;flex-direction:column;gap:8px;min-width:0;padding-left:22px;border-left:1px dashed var(--bdr,#e5e7eb)}
+@media (max-width:980px){.sl-side{padding-left:0;border-left:0;border-top:1px dashed var(--bdr,#e5e7eb);padding-top:14px}}
+.su-duo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr)) auto;gap:14px;align-items:stretch}
+@media (max-width:700px){.su-duo{grid-template-columns:1fr 1fr}.su-agm{grid-column:1/-1}}
+.su-kpi{display:flex;flex-direction:column;gap:2px;padding:10px 12px;border-radius:14px;background:rgba(8,145,178,.06);border:1px solid rgba(8,145,178,.18);min-width:0}
+.su-kpi2{background:rgba(79,70,229,.06);border-color:rgba(79,70,229,.2)}
+.su-kh{display:flex;align-items:center;gap:8px}
+.su-n{font-size:40px;font-weight:800;line-height:.95;letter-spacing:-1.4px;font-variant-numeric:tabular-nums}.su-ns{color:#4f46e5}
+.su-kpi b{font-size:13px;color:var(--ink,#111827);margin-top:4px}.su-kpi small{font-size:11px;color:var(--mut,#6b7280)}
+.su-mb{height:6px;border-radius:999px;background:rgba(15,23,42,.08);overflow:hidden;margin-top:6px}.su-mb i{display:block;height:100%;border-radius:999px;transform-origin:left center}
+.su-mbo{background:#0891b2}.su-mbs{background:linear-gradient(90deg,#818cf8,#4f46e5)}
+.su-agm{display:flex;flex-direction:column;justify-content:center;gap:6px;padding:0 4px}
+.sl-novo{display:inline-block;padding:1px 7px;border-radius:999px;background:linear-gradient(90deg,#0891b2,#4f46e5);color:#fff;font-size:9.5px;font-weight:800;letter-spacing:.4px;text-transform:uppercase}
+.sl-slots{display:flex;gap:7px}
+.sl-slot{position:relative;width:26px;height:26px;border-radius:50%;background:rgba(79,70,229,.1);box-shadow:inset 0 0 0 2px rgba(79,70,229,.35);overflow:hidden}
+.sl-slot i{position:absolute;left:0;right:0;bottom:0;height:var(--f);background:linear-gradient(180deg,#818cf8,#4f46e5)}
+.sl-slot.sl-parte{border:1px dashed rgba(79,70,229,.5)}
+.sl-agt{font-size:11.5px;color:var(--mut,#6b7280);white-space:nowrap}.sl-agt b{color:var(--ink,#111827)}
+.sl-k2{font-size:10.5px;font-weight:800;letter-spacing:.5px;text-transform:uppercase;color:var(--mut,#6b7280);margin-top:2px}
+.sl-dist{display:flex;height:14px;border-radius:999px;overflow:hidden;background:var(--bdr,#e5e7eb)}.sl-dist i{height:100%;transform-origin:left center}
+.sl-c0{background:#cbd5e1}.sl-c1{background:#c7d2fe}.sl-c2{background:#818cf8}.sl-c3{background:#4f46e5}
+.sl-leg{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:11.5px;color:var(--mut,#6b7280)}.sl-leg span{display:inline-flex;align-items:center;gap:6px}.sl-leg i{width:10px;height:10px;border-radius:3px;display:inline-block}.sl-leg b{color:var(--ink,#111827)}
+.sl-chs{display:flex;flex-wrap:wrap;gap:8px}
+.sl-ch{display:inline-flex;align-items:baseline;gap:6px;padding:5px 10px;border-radius:10px;background:rgba(79,70,229,.08);font-size:12px;color:var(--ink,#111827)}.sl-ch b{font-weight:800;color:#4f46e5}.sl-ch em{font-style:normal;color:var(--mut,#6b7280);font-size:11px}
+.sl-ch-w{background:rgba(22,163,74,.08)}.sl-ch-w b{color:#15803d}
+.su-lg{display:flex;gap:14px;font-size:11.5px;color:var(--mut,#6b7280)}.su-lg span{display:inline-flex;align-items:center;gap:6px}.su-lg i{width:12px;height:10px;border-radius:3px;display:inline-block}
+.su-lo{background:rgba(8,145,178,.3);box-shadow:inset 0 2px 0 #0891b2}.su-ls{background:#4f46e5}
+.sl-hrs{display:flex;align-items:stretch;gap:6px;flex:1;min-height:200px;padding-top:2px}.su-meia{gap:3px}
+.sl-h{position:relative;flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;gap:2px}
+.su-vs{font-size:11.5px;font-weight:800;line-height:1;color:#4f46e5;font-variant-numeric:tabular-nums}
+.su-vo{font-size:10px;font-weight:700;line-height:1;color:#0891b2;font-variant-numeric:tabular-nums}
+.su-meia .su-vs{font-size:10px}.su-meia .su-vo{font-size:9px}
+.sl-tr{position:relative;flex:1;width:min(36px,100%);min-height:120px;margin-top:4px;border-radius:9px 9px 4px 4px;background:rgba(15,23,42,.04)}
+.su-fo{position:absolute;left:0;right:0;bottom:0;border-radius:9px 9px 4px 4px;background:rgba(8,145,178,.22);box-shadow:inset 0 2px 0 #0891b2;transform-origin:bottom center}
+.su-fs{position:absolute;left:22%;right:22%;bottom:0;border-radius:7px 7px 3px 3px;background:linear-gradient(180deg,#818cf8,#4f46e5);transform-origin:bottom center}
+.sl-hl{font-size:11px;font-weight:700;color:var(--ink,#111827);line-height:1;text-align:center;margin-top:3px}.su-meia .sl-hl{font-size:9.5px}
+.sl-hs{font-size:10px;color:var(--mut,#6b7280);white-space:nowrap}
+.sl-tip{position:absolute;bottom:calc(100% - 22px);left:50%;transform:translate(-50%,6px);z-index:7;min-width:220px;padding:9px 11px;border-radius:10px;background:#0f172a;color:#e2e8f0;font-size:11.5px;line-height:1.5;box-shadow:0 12px 28px -12px rgba(15,23,42,.6);opacity:0;pointer-events:none;transition:opacity .15s ease,transform .18s cubic-bezier(.23,1,.32,1)}
+.sl-tip>b{display:block;color:#fff;margin-bottom:2px}.sl-tip span{display:block}.sl-tip span b{color:#a5b4fc}.sl-tip .su-tc{color:#67e8f9}
+.sl-h:last-child .sl-tip,.sl-h:nth-last-child(2) .sl-tip{left:auto;right:0;transform:translate(0,6px)}
+@media (hover:hover) and (pointer:fine){.sl-h:hover{z-index:8}.sl-h:hover .sl-tip{opacity:1;transform:translate(-50%,0)}.sl-h:last-child:hover .sl-tip,.sl-h:nth-last-child(2):hover .sl-tip{transform:translate(0,0)}.sl-h:hover .sl-tr{background:rgba(79,70,229,.08)}}
+.su-ocx{margin-top:16px;padding:14px 16px;border-radius:12px;background:rgba(79,70,229,.06);border:1px solid rgba(79,70,229,.18);font-size:13px;line-height:1.55}.su-ocx h3{margin:0 0 6px;font-size:14px;color:#4f46e5}.su-ocx p{margin:0 0 6px}
+@keyframes slSobe{from{transform:scaleY(0)}to{transform:scaleY(1)}}
+@keyframes slEsq{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@keyframes slEnche{from{height:0}}
+@keyframes slEntra{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.sl-anim .sl-main,.sl-anim .sl-side{animation:slEntra .5s cubic-bezier(.23,1,.32,1) both}.sl-anim .sl-side{animation-delay:.08s}
+.sl-anim .su-kpi{animation:slEntra .45s cubic-bezier(.23,1,.32,1) both}.sl-anim .su-kpi2{animation-delay:.06s}
+.sl-anim .su-mb i{animation:slEsq .8s cubic-bezier(.23,1,.32,1) both;animation-delay:.15s}
+.sl-anim .su-fo{animation:slSobe .7s cubic-bezier(.23,1,.32,1) both;animation-delay:calc(var(--i,0)*35ms + 100ms)}
+.sl-anim .su-fs{animation:slSobe .7s cubic-bezier(.23,1,.32,1) both;animation-delay:calc(var(--i,0)*35ms + 260ms)}
+.sl-anim .sl-h{animation:slEntra .45s cubic-bezier(.23,1,.32,1) both;animation-delay:calc(var(--i,0)*35ms)}
+.sl-anim .sl-dist i{animation:slEsq .7s cubic-bezier(.23,1,.32,1) both;animation-delay:calc(var(--i,0)*90ms + 150ms)}
+.sl-anim .sl-slot i{animation:slEnche .9s cubic-bezier(.23,1,.32,1) both;animation-delay:calc(var(--i,0)*120ms + 200ms)}
+body.dark .su-ns,body.dark .su-vs,body.dark .sl-ch b{color:#a5b4fc}body.dark .su-vo{color:#22d3ee}body.dark .sl-c0{background:#334155}body.dark .sl-ch-w b{color:#4ade80}
+@media (prefers-reduced-motion:reduce){.sl-anim *{animation:none!important}.sl-tip{transition:none}}
+</style>
 </body>
 </html>

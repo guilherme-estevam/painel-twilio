@@ -108,6 +108,7 @@ function doPost(e) {
     if (body.tipo === 'api_csat_ag') { var rcg = apiSalvarCsatAg_(body); rcg.ms = Date.now() - t0; return json_(rcg); }   // CSAT do 0800 por agente (pesquisa de voz)
     if (body.tipo === 'api_csat') { var rac = apiSalvarCsat_(body); rac.ms = Date.now() - t0; return json_(rac); }
     if (body.tipo === 'api_eventos') { var rae = apiSalvarEventos_(body); rae.ms = Date.now() - t0; return json_(rae); }
+    if (body.tipo === 'api_slots') { var rsl = apiSalvarSlots_(body); rsl.ms = Date.now() - t0; return json_(rsl); }   // slots do Receptivo (homologação)
     if (body.tipo === 'api_ocup30') { var r30 = apiSalvarOcup30_(body); r30.ms = Date.now() - t0; return json_(r30); }
     if (body.tipo === 'prev_demanda') { var rpv = dnsSalvarPrevisao_(body); rpv.ms = Date.now() - t0; return json_(rpv); }   // versões da previsão (Por Que o NS Caiu)   // ocupação por meia hora (homologação)
     if (body.tipo === 'api_conv') { var rcv = apiSalvarConv_(body); rcv.ms = Date.now() - t0; return json_(rcv); }   // lista de ligações pela API (entradas, atendidas e abandonos)
@@ -1384,6 +1385,27 @@ function apiSalvarOcup30_(b) {   // ocupação por meia hora, enviada pelo n8n j
   return { ok: true, api: 'ocup30', data: data, linhas: L.length };
 }
 
+// 28/12/2026 : ocupação de SLOTS do Receptivo. Por agente e hora, no tempo em Disponível ou Pós com slots no Receptivo:
+// cap_s = slots × segundos (concierge + WhatsApp, os que o agente tinha em cada momento, pelo evento worker.capacity.update),
+// uso_s = conversas abertas × segundos (limitado aos slots), n0..n3 = segundos com 0, 1, 2 e 3 ou mais conversas ao mesmo tempo.
+var COL_ASLOT = ['data','agente','hr','disp','cap_s','uso_s','cap_c','uso_c','cap_w','uso_w','n0','n1','n2','n3','blk','n0p'];   // blk = meia hora do dia; n0p = segundos sem conversa em Pós
+function apiSalvarSlots_(b) {
+  var data = String(b.data || '').slice(0, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(data)) return { ok: false, erro: 'data inválida' };
+  var L = (b.linhas || []).map(function (r) { return COL_ASLOT.map(function (c) { return c === 'data' ? data : (r[c] === undefined ? '' : r[c]); }); });
+  histSubstituirDia_('api_slots_v2', COL_ASLOT, data, L);
+  try { CacheService.getScriptCache().remove('slots_v2_' + data); } catch (e) {}
+  return { ok: true, api: 'slots', data: data, linhas: L.length };
+}
+function getSlotsDia(data) {
+  data = String(data || '').slice(0, 10);
+  var c = CacheService.getScriptCache(), k = 'slots_v2_' + data, hit = null;
+  try { hit = c.get(k); } catch (e) {}
+  if (hit) return hit;
+  var s = JSON.stringify({ data: data, linhas: lerHist_('api_slots_v2', COL_ASLOT, function (d) { return d === data; }) });
+  try { if (s.length < 95000) c.put(k, s, 300); } catch (e) {}
+  return s;
+}
 function getApiEventos(data) { data = String(data || '').slice(0, 10); var f = function (d) { return d === data; }; return JSON.stringify({ ocup: lerHist_('api_ocup', COL_AOC, f), ocup30: lerHist_('api_ocup30', COL_AOC30, f), tpa: lerHist_('api_tpa', COL_ATPA, f), tma: lerHist_('api_tma', COL_ATMA, f), ret: lerHist_('api_ret', COL_ARET, f), meta: (lerHist_('api_meta', COL_AMETA, f)[0] || null) }); }
 
 // Homologação: CSAT do 0800 (pesquisa de voz cruzada com a tarefa da fila PRODUTO A - 0800) e TPA/CSAT por dia para o Histórico
