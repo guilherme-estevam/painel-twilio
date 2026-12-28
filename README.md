@@ -16,6 +16,7 @@ Painel web para acompanhar, hora a hora, as filas de atendimento de uma central 
 - **Histórico**: um mês por vez, com gráficos por dia, tabela diária, detalhe de cada dia (mesma visão do dia, incluindo motivos, Idle e produção) e Consolidado do mês por coordenação.
 - **Mapa de filas configurável** (engrenagem do painel): cada fila vai para uma aba (ou é ignorada); fila nova aparece sozinha em Demais Filas com aviso.
 - Tema claro/escuro, animações curtas (respeitando quem prefere menos movimento) e layout sem rolagem lateral.
+- **Ocupação do Receptivo unificada**: ocupação (tempo com pelo menos 1 conversa) e slots preenchidos (quanto da capacidade de atendimento simultâneo foi usada) no mesmo card, com o agente médio em slots, a distribuição do tempo com 0, 1, 2 e 3 ou mais conversas, a separação concierge × WhatsApp e um gráfico por hora ou meia hora com as duas barras.
 
 ## De onde vêm os dados
 
@@ -59,6 +60,7 @@ Os JSON dos workflows n8n não foram publicados, porque carregam credenciais, o 
 - **NS 20 s** = atendidas em até 20 s ÷ entradas consideradas (abandonos curtos ficam fora da conta).
 - **Idle Médio** = tempo ocioso (Disponível ou Pós sem cliente) ÷ atendimentos.
 - **Produção no Idle**: cada ticket tratado no assíncrono conta quando o horário da ação cai dentro de um intervalo de Idle do agente (medição minuto a minuto).
+- **Slots preenchidos**: soma do tempo de cada conversa aberta ÷ (tempo em Disponível ou Pós × slots que o agente tinha naquele momento). Os slots vêm dos eventos de mudança de capacidade da Twilio ao longo do dia; conversas além dos slots não passam de 100% e contas de administração ficam de fora. O cálculo roda logo depois da rodada principal de cada hora, para ocupação e slots chegarem juntos e com as mesmas horas fechadas.
 
 ## Estrutura
 
