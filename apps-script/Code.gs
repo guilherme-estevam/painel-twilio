@@ -975,10 +975,43 @@ function getHistorico(de, ate) {
   de = String(de || '2000-01-01'); ate = String(ate || '2999-12-31');
   return JSON.stringify(recepFaixas_(fechTexto_(fechApi_(lerHist_('hist_dia', COL_HDIA, function (d) { return d >= de && d <= ate; })))));
 }
+// 29/12/2026: no modal do dia, entradas, atendidas, abandonos e faixas de espera das filas da API (0800 e Receptivo) vêm da API
+// da Twilio, somando os dois blocos de meia hora de cada hora, com a mesma régua da tabela do Histórico (resumo diário da API):
+// abandono de até 20 s fica fora das entradas e dos abandonos (vai para ab_curto). Tempos médios, CSAT e agentes seguem do Databricks.
+function histFhComApi_(fh, data) {
+  var api = [];
+  try { api = recepFaixas_(consultaBr_(lerHist_('api_blocos', COL_APIB, function (d) { return d === data; }))); } catch (e) { return fh; }
+  if (!api || !api.length) return fh;
+  var n = function (v) { return Number(v) || 0; }, G = {}, abaDe = {};
+  (fh || []).forEach(function (r) { if (r.aba) abaDe[r.fila_key] = r.aba; });
+  api.forEach(function (r) { var h = Math.floor(n(r.blk) / 2), k = r.fila_key + '|' + h, x = G[k] || (G[k] = { fila_key: r.fila_key, hora: h, ent: 0, at: 0, ab: 0, cu: 0, a20: 0, a5: 0, a30: 0, a3: 0, a10: 0, r3: 0, ea: 0, eb: 0 });
+    x.ent += n(r.entradas); x.at += n(r.atendidas); x.ab += n(r.abandonos); x.cu += n(r.ab_curto); x.a20 += n(r.ate20); x.a5 += n(r.ate5min); x.a30 += n(r.ate30min);
+    x.a3 += n(r.ate3min); x.a10 += n(r.ate10min); if (n(r.__r3) > 0) x.r3 = 1; x.ea += n(r.esp_atend_soma); x.eb += n(r.esp_aband_soma); });
+  var idx = {}; (fh || []).forEach(function (r) { idx[r.fila_key + '|' + n(r.hora)] = r; });
+  Object.keys(G).forEach(function (k) { var x = G[k], r = idx[k];
+    if (!r) { r = { data: data, fila_key: x.fila_key, aba: abaDe[x.fila_key] || '', hora: x.hora }; fh.push(r); idx[k] = r; }
+    var cu = Math.min(x.cu, x.ab), at = Math.min(x.at, Math.max(0, x.ent - x.ab));
+    r.entradas = Math.max(0, x.ent - cu); r.atendidas = at; r.abandonos = x.ab - cu; r.ab_curto = cu;
+    r.ate20 = Math.min(x.a20, at); r.ate5min = Math.min(x.a5, at); r.ate30min = Math.min(x.a30, at);
+    if (x.r3) { r.ate3min = Math.min(x.a3, at); r.ate10min = Math.min(Math.max(x.a10, r.ate3min), at); r.__r3 = 1; }
+    r.esp_atend_soma = x.ea; r.esp_aband_soma = x.eb; r.tme_n = at; r.__api = 1; });
+  // clientes na fila no fechamento: entram na última hora da fila (19h) e o fim do dia mostra quantos esperavam às 20h
+  try {
+    var dias = {}; lerHist_('api_dias', COL_APID, function (d) { return d === data; }).forEach(function (r) { dias[r.fila_key] = r; });
+    var dd = {}; dd[data] = 1; var F = fechMapa_(dd), somaEnt = {}, ult = {};
+    Object.keys(G).forEach(function (k) { var x = G[k]; somaEnt[x.fila_key] = (somaEnt[x.fila_key] || 0) + x.ent; if (!(x.fila_key in ult) || x.hora > ult[x.fila_key]) ult[x.fila_key] = x.hora; });
+    Object.keys(dias).forEach(function (fk) { if (!(fk in ult)) return; var r = idx[fk + '|' + ult[fk]], f = F[data + '|' + fk]; if (!r) return;
+      if (f) r.na_fila_fim = n(f.na_fila);
+      var P = n(dias[fk].entradas) - (somaEnt[fk] || 0); if (!(P > 0)) return;
+      var y = fechDestino_(f, P); r.entradas = n(r.entradas) + P; r.__fechP = P;
+      if (y && !y.aguardando) { r.atendidas = n(r.atendidas) + y.atendidas; r.abandonos = n(r.abandonos) + y.abandonos; r.tme_n = n(r.atendidas); } else { r.aguardando = n(r.aguardando) + P; } });
+  } catch (e) {}
+  return fh;
+}
 function getHistoricoDia(data) {
   data = String(data);
   var f = function (d) { return d === data; };
-  return JSON.stringify({ fila_hora: recepFaixas_(lerHist_('hist_fila_hora', COL_HFH, f)), agente_hora: csatVozJuntar_(lerHist_('hist_agente_hora', COL_HAH, f), data, data, null), ocupacao: ocupDiaApi_(data, f), tpa: tpaDiaApi_(data, f) });   // ocupação e TPA da API (Databricks só se a API não tiver o dia)
+  return JSON.stringify({ fila_hora: histFhComApi_(recepFaixas_(lerHist_('hist_fila_hora', COL_HFH, f)), data), agente_hora: csatVozJuntar_(lerHist_('hist_agente_hora', COL_HAH, f), data, data, null), ocupacao: ocupDiaApi_(data, f), tpa: tpaDiaApi_(data, f) });   // ocupação e TPA da API (Databricks só se a API não tiver o dia)
 }
 // Histórico: ocupação (0800 e Receptivo) e TPA (0800) somados por dia e aba
 function getHistOcupTpa(de, ate) {   // ocupação e TPA por dia: da API da Twilio; o Databricks só nos dias sem dados da API
@@ -1358,7 +1391,26 @@ function apiSalvarDias_(b) {   // um total por fila e dia (Histórico)
   return { ok: true, api: 'dias', dias: Object.keys(porData).length };
 }
 function getApiBlocos(data) { data = String(data || '').slice(0, 10); return JSON.stringify(recepFaixas_(consultaBr_(lerHist_('api_blocos', COL_APIB, function (d) { return d === data; })))); }
-function getApiDias() { return JSON.stringify(recepFaixas_(lerHist_('api_dias', COL_APID, function (d) { return d >= '2026-11-01'; }))); }
+// 29/12/2026: clientes que ficaram na fila no fechamento (20h). O resumo diário da API conta como entrada quem entrou no dia,
+// mas só conta atendida/abandono o que aconteceu até a consulta. fechDestino_ reparte o resto (P = entradas - atendidas - abandonos)
+// pelo destino registrado no fechamento (fech_api, atualizado às 20h10 e às 13h10 do dia seguinte): quem desistiu à noite vira abandono,
+// quem foi atendido à noite ou na manhã seguinte vira atendida, no dia em que entrou. Enquanto o destino não sai, fica como aguardando.
+function fechMapa_(datas) { var F = {}; try { lerHist_('fech_api', COL_FECH, function (d) { return !!datas[d]; }).forEach(function (r) { F[String(r.data).slice(0, 10) + '|' + r.fila_key] = r; }); } catch (e) {} return F; }
+function fechDestino_(f, P) {
+  var n = function (v) { return Number(v) || 0; }; if (!f || !(P > 0)) return null;
+  var N = n(f.na_fila), A = n(f.atend_noite), D = n(f.desistiram), Fi = n(f.ficaram), Ag = n(f.aguardando);
+  if (Ag > 0 || (A + D + Fi) <= 0) return { aguardando: P };                 // destino ainda não saiu
+  var jaContados = Math.max(0, N - P), jaAt = Math.min(A, jaContados), jaAb = jaContados - jaAt;   // resolvidos que a consulta da manhã já contou
+  var ab = Math.min(P, Math.max(0, D - jaAb)); return { atendidas: P - ab, abandonos: ab };
+}
+function getApiDias() {
+  var rows = recepFaixas_(lerHist_('api_dias', COL_APID, function (d) { return d >= '2026-11-01'; })), ds = {};
+  rows.forEach(function (r) { ds[String(r.data).slice(0, 10)] = 1; });
+  var F = fechMapa_(ds), n = function (v) { return Number(v) || 0; };
+  rows.forEach(function (r) { var P = n(r.entradas) - n(r.atendidas) - n(r.abandonos); var x = fechDestino_(F[String(r.data).slice(0, 10) + '|' + r.fila_key], P);
+    if (!x) return; if (x.aguardando) { r.aguardando_fech = x.aguardando; return; } r.atendidas = n(r.atendidas) + x.atendidas; r.abandonos = n(r.abandonos) + x.abandonos; r.fech_resolvidos = P; });
+  return JSON.stringify(rows);
+}
 
 // API da Twilio (homologação): TMA, TPA e ocupação calculados a partir dos eventos (aceite, pós-atendimento, conclusão e trocas de status)
 var COL_AOC = ['data','agente','hr','v','r','disp','oc','ov','dp','op','ort'];

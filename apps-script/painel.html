@@ -1984,7 +1984,7 @@ function rNsChart(aba,keys,ag,suf){ if(typeof dnsGuardaNs==='function')dnsGuarda
   var hd='<div class="tw-chart-hd"><b>'+(typeof DIAG_ON!=='undefined'&&DIAG_ON&&(aba==='0800'||aba==='Receptivo')?'NS e Demanda por Hora':'Faixas de espera por hora')+'</b><span>'+(voz?'% das entradas de cada hora · no topo, o NS 20s · linha tracejada = meta de 80%':(aba==='Receptivo'&&typeof DIAG_ON!=='undefined'&&DIAG_ON?'% das entradas de cada hora · no topo, o % atendido em até 3 min · meta de 80%':'% das entradas de cada hora · no topo, o % atendido (chat sem meta de NS)'))+' · passe o mouse para ver os números</span></div>';
   var temAg=hs.some(function(h){return ag.porHora[h].aguardando>0;}), temPc=hs.some(function(h){return ag.porHora[h].parcial;});
   var leg='<div class="tw-leg">'+nsFaixas(ag.dia,(voz||aba==='Receptivo')).map(function(f){return '<span><i style="background:'+corFx(f[0])+'"></i>'+f[4]+'</span>';}).join('')
-    +(temAg?'<span><i style="background:#9aa3b5"></i>Aguardando</span>':'')+(voz?'<span><i class="ln-meta"></i>meta 80% em até 20s</span>':'')+(temPc?'<span>* hora parcial (barra mais clara)</span>':'')+'<span>embaixo: entradas de cada hora</span></div>';
+    +(temAg?'<span><i class="sw-ag"></i>Aguardando (ainda na fila)</span>':'')+(voz?'<span><i class="ln-meta"></i>meta 80% em até 20s</span>':'')+(temPc?'<span>* hora parcial (barra mais clara)</span>':'')+'<span>embaixo: entradas de cada hora</span></div>';
   var id='ns-chart-'+aba.replace(/\W/g,'')+(suf||'');
   setTimeout(function(){nsHover(id,aba,keys,ag,voz);},0);
   return '<div class="tw-chart" id="'+id+'">'+hd+nsSvgV(hs,ag,voz,voz||aba==='Receptivo',aba,suf)+(typeof dnsBarraNs==='function'?dnsBarraNs(aba,ag,suf):'')+leg+'</div>';
@@ -1992,14 +1992,14 @@ function rNsChart(aba,keys,ag,suf){ if(typeof dnsGuardaNs==='function')dnsGuarda
 function nsSvgV(hs,ag,voz,fx20,aba,suf){
   var EX=(typeof dnsExtra==='function')?dnsExtra(hs,ag,aba,suf):null;   /* Por Que o NS Caiu (homologação): demanda e checklist embaixo de cada hora */
   var W=1000,H=236,P={l:(EX?EX.l:40),r:10,t:26,b:58},cw=W-P.l-P.r,ch=H-P.t-P.b,bw=cw/hs.length,w=Math.min(34,bw*0.5), mAte=String(EST&&EST.corte||'').match(/(\d{2}):(\d{2})/), ateTxt=mAte?hmArr(mAte[1],mAte[2]):'';
-  var s='<svg viewBox="0 0 '+W+' '+(H+(EX?EX.h:0))+'" style="max-height:'+Math.round(260*(H+(EX?EX.h:0))/H)+'px">';
+  var s='<svg viewBox="0 0 '+W+' '+(H+(EX?EX.h:0))+'" style="max-height:'+Math.round(260*(H+(EX?EX.h:0))/H)+'px"><defs><pattern id="tw-ag-listra" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="#d9dee7"/><rect width="2.6" height="6" fill="#7c879a"/></pattern></defs>';
   s+='<text x="'+(P.l-6)+'" y="'+(H-12)+'" font-size="9" text-anchor="end" fill="var(--mut)">entradas</text><line x1="'+P.l+'" x2="'+(W-P.r)+'" y1="'+(H-26)+'" y2="'+(H-26)+'" stroke="var(--bdr)"/>';
   [0,25,50,75,100].forEach(function(p){var y=P.t+ch-ch*p/100;s+='<line x1="'+P.l+'" x2="'+(W-P.r)+'" y1="'+y+'" y2="'+y+'" stroke="var(--bdr)" stroke-width="1"/><text x="'+(P.l-6)+'" y="'+(y+3.5)+'" font-size="9.5" text-anchor="end">'+p+'%</text>';});
   if(voz){var y80=P.t+ch-ch*0.8; s+='<line x1="'+P.l+'" x2="'+(W-P.r)+'" y1="'+y80+'" y2="'+y80+'" stroke="var(--ink)" stroke-width="1.2" stroke-dasharray="5 4" opacity=".6"/>';}
   hs.forEach(function(h,i){
     var d=ag.porHora[h],ent=d.entradas; var x=P.l+i*bw+(bw-w)/2, y=P.t+ch; if(d.parcial)s+='<g opacity=".72">';
     var FX=nsFaixas(d,(fx20||voz),ag.dia).slice().reverse().concat([['aguardando','','',d.aguardando||0]]);
-    FX.forEach(function(f){ var k=f[0],v=f[3]; if(ent<=0||!(v>0))return; var hh=ch*v/ent; y-=hh; s+='<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+hh+'" fill="'+(k==='aguardando'?'#9aa3b5':corFx(k))+'" rx="2"/>'; });
+    FX.forEach(function(f){ var k=f[0],v=f[3]; if(ent<=0||!(v>0))return; var hh=ch*v/ent; y-=hh; if(k==='aguardando'){ s+='<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+hh+'" fill="url(#tw-ag-listra)" stroke="#7c879a" stroke-width="0.8" rx="2"><title>'+fm(v)+' aguardando: ainda na fila no horário dos dados</title></rect>'; if(hh>=15)s+='<text x="'+(x+w/2)+'" y="'+(y+hh/2+3.5)+'" font-size="9.5" font-weight="800" text-anchor="middle" fill="#1f2937" stroke="#fff" stroke-width="2.6" paint-order="stroke" style="pointer-events:none">'+fm(v)+'</text>'; } else s+='<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+hh+'" fill="'+corFx(k)+'" rx="2"/>'; });
     if(ent<=0)s+='<rect x="'+x+'" y="'+(P.t+ch-2)+'" width="'+w+'" height="2" fill="var(--bdr)"/>';
     if(d.parcial)s+='</g>';
     var ns=ent>0?Math.round(nsAtd(d,voz)/ent*100):null;
@@ -2013,8 +2013,8 @@ function nsSvgV(hs,ag,voz,fx20,aba,suf){
 }
 function nsCartaoHora(h,d,ag,keys,aba,voz){ // cartão da hora: tudo o que importa sem abrir nada
   var ent=d.entradas||0, fx=nsFaixas(d,(voz||aba==='Receptivo'),ag.dia).map(function(f){return [f[0],f[4],f[3]];});
-  if(d.aguardando>0)fx.push(['cinza','Aguardando',d.aguardando]);
-  var cor=function(k){return k==='cinza'?'#9aa3b5':corFx(k);}, dsem=['domingo','segunda','terça','quarta','quinta','sexta','sábado'][new Date(((ag.ctx&&ag.ctx.data)||EST.data)+'T12:00:00').getDay()];
+  if(d.aguardando>0)fx.push(['cinza','Aguardando (ainda na fila)',d.aguardando]);
+  var cor=function(k){return k==='cinza'?'repeating-linear-gradient(45deg,#7c879a 0 2.5px,#d9dee7 2.5px 6px)':corFx(k);}, dsem=['domingo','segunda','terça','quarta','quinta','sexta','sábado'][new Date(((ag.ctx&&ag.ctx.data)||EST.data)+'T12:00:00').getDay()];
   var m=String(EST.corte||'').match(/(\d{2}):(\d{2})/), ate=m?hmArr(m[1],m[2]):'';
   var barra='<div class="ct-bar">'+fx.map(function(f){return ent>0&&f[2]>0?'<i style="width:'+(f[2]/ent*100).toFixed(1)+'%;background:'+cor(f[0])+'"></i>':'';}).join('')+'</div>';
   var ant=ag.porHora[h-1], seta=function(v,va,menorMelhor){ if(va==null||!isFinite(va)||!isFinite(v))return ''; var dif=v-va; if(Math.abs(dif)<0.5)return ''; var bom=menorMelhor?dif<0:dif>0; return ' <span class="ct-seta '+(bom?'ok':'bad')+'">'+(dif>0?'▲':'▼')+'</span>'; };
@@ -3904,7 +3904,7 @@ function nsSvgV(hs,ag,voz,fx20){
     var d=ag.porHora[h],ent=d.entradas, x=P.l+i*bw+(bw-w)/2, y=y0, cx=x+w/2;
     var c='<g class="gx-col"'+(d.parcial?' opacity=".78"':'')+'><rect class="gx-bg" x="'+(P.l+i*bw+3)+'" y="'+(P.t-26)+'" width="'+(bw-6)+'" height="'+(ch+48)+'" rx="10"/>';
     var FX=(typeof DIAG_ON!=='undefined'&&DIAG_ON&&voz?nsFaixas(d,(fx20||voz),ag.dia).slice():nsFaixas(d,(fx20||voz),ag.dia).slice().reverse()).concat([['aguardando','','',d.aguardando||0]]), seg='', cB=null;
-    FX.forEach(function(f){ var k=f[0],v=f[3]; if(ent<=0||!(v>0))return; var hh=ch*v/ent, cc=(k==='aguardando'?'#9aa3b5':corFx(k)); y-=hh; if(cB==null)cB=cc; seg+='<rect class="gx-b" x="'+x+'" y="'+y+'" width="'+w+'" height="'+hh+'" fill="'+D.cor(cc)+'"/>'; });
+    FX.forEach(function(f){ var k=f[0],v=f[3]; if(ent<=0||!(v>0))return; var hh=ch*v/ent, cc=(k==='aguardando'?'#9aa3b5':corFx(k)); y-=hh; if(cB==null)cB=cc; if(k==='aguardando'){ seg+='<rect class="gx-b" x="'+x+'" y="'+y+'" width="'+w+'" height="'+hh+'" fill="url(#tw-ag-listra)" stroke="#7c879a" stroke-width="0.8"><title>'+fm(v)+' aguardando: ainda na fila no horário dos dados</title></rect>'; if(hh>=15)seg+='<text x="'+(x+w/2)+'" y="'+(y+hh/2+3.5)+'" font-size="9.5" font-weight="800" text-anchor="middle" fill="#1f2937" stroke="#fff" stroke-width="2.6" paint-order="stroke" style="pointer-events:none">'+fm(v)+'</text>'; } else seg+='<rect class="gx-b" x="'+x+'" y="'+y+'" width="'+w+'" height="'+hh+'" fill="'+D.cor(cc)+'"/>'; });
     if(ent>0&&seg){ c+='<clipPath id="'+uid+'k'+i+'"><rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+(y0-y+14)+'" rx="'+Math.min(9,w/2)+'"/></clipPath><g class="gx-grow" style="transition-delay:'+(i*38)+'ms"><rect x="'+(x+3)+'" y="'+(y+5)+'" width="'+w+'" height="'+Math.max(0,y0-y-5)+'" rx="'+Math.min(9,w/2)+'" fill="#18162a" opacity=".13"/><g clip-path="url(#'+uid+'k'+i+')">'+seg+'</g></g>'; if(D.refl(cB))c+='<rect class="gx-fade" x="'+x+'" y="'+(y0+1.5)+'" width="'+w+'" height="10" rx="2" fill="'+D.refl(cB)+'"/>'; }
     else c+='<rect x="'+x+'" y="'+(y0-2)+'" width="'+w+'" height="2" fill="var(--bdr)"/>';
     var ns=ent>0?Math.round(nsAtd(d,voz)/ent*100):null;
@@ -3915,7 +3915,7 @@ function nsSvgV(hs,ag,voz,fx20){
     c+='<rect x="'+x+'" y="'+P.t+'" width="'+w+'" height="'+ch+'" fill="transparent" data-h="'+h+'" class="ns-hit"/></g>'; s+=c;
   });
   if(voz){var y80=y0-ch*0.8, cm=corFx('verde'); s+='<line x1="'+P.l+'" x2="'+(W-P.r+4)+'" y1="'+y80+'" y2="'+y80+'" stroke="'+cm+'" stroke-width="1.6" stroke-dasharray="6 4" opacity=".9" pointer-events="none"/><g class="gx-fade" pointer-events="none"><rect x="'+(W-P.r+6)+'" y="'+(y80-9.5)+'" width="66" height="19" rx="9.5" fill="'+cm+'"/><text x="'+(W-P.r+39)+'" y="'+(y80+3.8)+'" font-size="10.5" font-weight="800" text-anchor="middle" style="fill:#fff">meta 80%</text></g>';}
-  return '<svg viewBox="0 0 '+W+' '+H+'" class="gx gx-ns'+(pre?' gx-pre':'')+'" style="width:100%;height:auto;max-height:none;display:block">'+D.html()+s+'</svg>';
+  return '<svg viewBox="0 0 '+W+' '+H+'" class="gx gx-ns'+(pre?' gx-pre':'')+'" style="width:100%;height:auto;max-height:none;display:block"><defs><pattern id="tw-ag-listra" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="#d9dee7"/><rect width="2.6" height="6" fill="#7c879a"/></pattern></defs>'+D.html()+s+'</svg>';
 }
 </script>
 <script>
@@ -5517,7 +5517,7 @@ function slotsBuscar(data){ var c=SLOTS[data]=SLOTS[data]||{v:null}; if(c.carreg
       try{ rAll(); }catch(e){} try{ if(typeof HDIA!=='undefined'&&HDIA&&HDIA.data===data&&typeof histDiaRender==='function')histDiaRender(); }catch(e){} })
     .withFailureHandler(function(){ c.carregando=false; c.t=Date.now(); if(!c.v)c.v=[]; }).getSlotsDia(data); }catch(e){ c.carregando=false; } }
 /* busca de novo quando a rodada da hora chega (o horário do status muda) e mais uma vez 90 s depois, quando os slots já foram gravados */
-function slotsPrecisa_(data){ var c=SLOTS[data]; if(!c||!c.v)return true; if(c.carregando)return false; var hoje=(EST&&EST.data===data); if(hoje&&c.ate!==slotsAte_()){ setTimeout(function(){ var x=SLOTS[data]; if(x&&!x.carregando){ x.t=0; slotsBuscar(data); } },90000); return true; } return Date.now()-(c.t||0)>5*60e3; }
+function slotsPrecisa_(data){ var c=SLOTS[data]; if(!c||!c.v)return true; if(c.carregando)return false; var hoje=(EST&&EST.data===data); if(hoje&&c.ate!==slotsAte_()){ setTimeout(function(){ var x=SLOTS[data]; if(x&&!x.carregando){ x.t=0; slotsBuscar(data); } },90000); return true; } var diaFechado=(typeof hojeIso==='function')?(data<hojeIso()):false; return diaFechado?false:(Date.now()-(c.t||0)>5*60e3); }
 function slotsNum(v){ var n=Number(String(v==null?'':v).replace(',','.')); return isFinite(n)?n:0; }
 function slotsDec(v,d){ return (v==null||!isFinite(v))?'—':v.toFixed(d==null?2:d).replace('.',','); }
 function suUnid_(u,meia){ return meia?(Math.floor(u/2)+'h'+(u%2?'30':'')):(u+'h'); }
@@ -5634,6 +5634,36 @@ function slotsAnimar(){ try{ if(window.matchMedia&&matchMedia('(prefers-reduced-
 .sl-anim .sl-slot i{animation:slEnche .9s cubic-bezier(.23,1,.32,1) both;animation-delay:calc(var(--i,0)*120ms + 200ms)}
 body.dark .su-ns,body.dark .su-vs,body.dark .sl-ch b{color:#a5b4fc}body.dark .su-vo{color:#22d3ee}body.dark .sl-c0{background:#334155}body.dark .sl-ch-w b{color:#4ade80}
 @media (prefers-reduced-motion:reduce){.sl-anim *{animation:none!important}.sl-tip{transition:none}}
+
+/* clientes aguardando: listrado (28/12/2026) */
+.tw-leg i.sw-ag{background:repeating-linear-gradient(45deg,#7c879a 0 2.5px,#d9dee7 2.5px 6px)!important;box-shadow:inset 0 0 0 1px #7c879a}
 </style>
+<script>
+/* 28/12/2026: Entradas = Atendidas + Abandonos + Aguardando também com os dados da API da Twilio.
+   No 0800 e no Receptivo os blocos vêm da API (consultada no minuto 1): o que entrou e ainda não foi aceito nem cancelado
+   na hora da consulta é cliente esperando na fila. Esse resto passa a contar como Aguardando (barra listrada no gráfico). */
+function agAguardandoResto(R){ try{ if(!R||!R.porHora)return R; var tot=0;
+  Object.keys(R.porHora).forEach(function(h){ var s=R.porHora[h]; if(!s)return; var resto=(Number(s.entradas)||0)-(Number(s.atendidas)||0)-(Number(s.abandonos)||0)-(Number(s.aguardando)||0);
+    if(resto>0){ s.aguardando=(Number(s.aguardando)||0)+resto; s.__agResto=resto; } tot+=Number(s.aguardando)||0; });
+  if(R.dia){ R.dia.aguardando=tot; } }catch(e){ console.error(e); } return R; }
+/* horário dos aguardando: quando a aba usa só filas da API da Twilio, o "aguardando às" é o da consulta da API */
+var AG_HORA_API=null;
+function agUsaApi_(keys){ try{ return !!(typeof API!=='undefined'&&API&&API.info&&API.rows&&API.rows.length&&typeof API_FILAS!=='undefined'&&keys&&keys.length&&keys.every(function(k){return API_FILAS.indexOf(k)>=0;})&&EST&&EST.data===(typeof hojeIso==='function'?hojeIso():EST.data)); }catch(e){ return false; } }
+(function(){ ['agregar','agregar30'].forEach(function(nome){ var f=window[nome]; if(typeof f!=='function')return; window[nome]=function(keys){ var R=agAguardandoResto(f.apply(this,arguments)); AG_HORA_API=agUsaApi_(keys)&&typeof apiHora==='function'?apiHora(API.info):null; return R; }; }); })();
+(function(){ if(typeof horaDados!=='function')return; var _hd=horaDados; horaDados=function(){ return AG_HORA_API||_hd.apply(this,arguments); }; })();
+</script>
+<script>
+/* 29/12/2026: o modal do dia é redesenhado inteiro quando cada dado termina de carregar (pessoas, Idle, TPA, tickets, slots).
+   hdRolagemFix: guarda a rolagem antes e devolve depois (a tela não volta para o topo) e junta redesenhos seguidos num só. */
+(function hdRolagemFix(){ if(typeof histDiaRender!=='function')return; var _hdr=histDiaRender, timer=null, primeira=true;
+  var alvos=function(){ var bg=document.getElementById('hdia-bg'); if(!bg)return []; var L=[bg]; var md=bg.querySelector('.mg-modal'); if(md)L.push(md); [].slice.call(bg.querySelectorAll('.mg-body,.mg-scroll')).forEach(function(x){L.push(x);}); return L; };
+  var desenha=function(ctx,args){ var antes=alvos().map(function(el){return el.scrollTop;}); var r=_hdr.apply(ctx,args);
+    try{ var depois=alvos(); depois.forEach(function(el,i){ if(antes[i]>0)el.scrollTop=antes[i]; }); }catch(e){} return r; };
+  histDiaRender=function(){ var ctx=this,args=arguments, bg=document.getElementById('hdia-bg'), aberto=bg&&bg.classList.contains('open');
+    if(!aberto||primeira){ primeira=false; return desenha(ctx,args); }   /* primeira abertura: imediato */
+    if(timer)clearTimeout(timer); timer=setTimeout(function(){ timer=null; desenha(ctx,args); },250); };
+  var _ab=window.histDiaAbrir; if(typeof _ab==='function'){ window.histDiaAbrir=function(){ primeira=true; return _ab.apply(this,arguments); }; }
+})();
+</script>
 </body>
 </html>
