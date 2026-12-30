@@ -5669,14 +5669,17 @@ function agUsaApi_(keys){ try{ return !!(typeof API!=='undefined'&&API&&API.info
 /* 29/12/2026: PARKING do Receptivo = conversas que os agentes estacionaram aguardando o cliente responder (inclui o estacionamento
    automático por ociosidade, que fica no nome do agente). Fonte: Databricks (gold.twilio_parking_interactions), de hora em hora. */
 window.PK={v:null,t:0,car:false};
+/* Desfechos do parking: 'Aguardando o cliente' só existe no dia de hoje; nos dias anteriores, o parking sem desfecho registrado conta como 'Sem resposta' (o cliente não voltou). */
+function pkNorm_(v){ try{ var hoje=new Date().toLocaleDateString('sv-SE',{timeZone:'America/Sao_Paulo'});
+  [].concat(v.dia||[],v.hora||[]).forEach(function(r){ if(r&&r.data&&String(r.data).slice(0,10)<hoje&&Number(r.aguardando)){ r.sem_resposta=(Number(r.sem_resposta)||0)+Number(r.aguardando); r.aguardando=0; } }); }catch(e){} }
 function pkCarregar(){ if(PK.car)return; if(PK.v&&Date.now()-PK.t<5*60e3)return; if(typeof google==='undefined'||!google.script)return; PK.car=true;
-  google.script.run.withSuccessHandler(function(s){ PK.car=false; PK.t=Date.now(); try{ PK.v=JSON.parse(s)||{dia:[],hora:[]}; }catch(e){ PK.v={dia:[],hora:[]}; }
+  google.script.run.withSuccessHandler(function(s){ PK.car=false; PK.t=Date.now(); try{ PK.v=JSON.parse(s)||{dia:[],hora:[]}; }catch(e){ PK.v={dia:[],hora:[]}; } pkNorm_(PK.v);
       try{ rAll(); }catch(e){} try{ var bg=document.getElementById('hdia-bg'); if(bg&&bg.classList.contains('open')&&typeof histDiaRender==='function')histDiaRender(); }catch(e){} try{ if(typeof rHist==='function'&&typeof HIST!=='undefined'&&HIST&&HIST.rows)rHist(); }catch(e){} })
     .withFailureHandler(function(){ PK.car=false; PK.t=Date.now(); if(!PK.v)PK.v={dia:[],hora:[]}; }).getParking(); }
 function pkSoma(data,keys,hora){ pkCarregar(); if(!PK.v||!data)return null; var L=(hora==null?PK.v.dia:PK.v.hora)||[], ks={}, filtra=!!(keys&&keys.length); (keys||[]).forEach(function(k){ks[k]=1;});
   var o={parking:0,conversas:0,respondeu:0,sem_resposta:0,fora_horario:0,aguardando:0};
   L.forEach(function(r){ if(r.data!==data)return; if(filtra&&!ks[r.fila_key])return; if(hora!=null&&Number(r.hora)!==Number(hora))return; for(var k in o)o[k]+=Number(r[k])||0; }); return o; }
-function pkDica_(o){ return fm(o.parking)+' estacionada'+(o.parking===1?'':'s')+' · '+fm(o.respondeu)+' responderam e voltaram · '+fm(o.sem_resposta)+' sem resposta'+(o.fora_horario?' · '+fm(o.fora_horario)+' encerradas fora do horário':'')+(o.aguardando?' · '+fm(o.aguardando)+' sem desfecho registrado (ainda estacionadas)':''); }
+function pkDica_(o){ return fm(o.parking)+' estacionada'+(o.parking===1?'':'s')+' · '+fm(o.respondeu)+' voltaram e foram atendidas · '+fm(o.sem_resposta)+' sem resposta'+(o.fora_horario?' · '+fm(o.fora_horario)+' responderam fora do horário (receberam a resposta automática)':'')+(o.aguardando?' · '+fm(o.aguardando)+' aguardando o cliente responder':''); }
 function pkTile(keys){ var o=pkSoma(EST&&EST.data,keys,null); if(!o)return '<span class="tw-dim">…</span>'; if(!o.parking)return '<span class="tw-zero">0</span>';
   var pr=Math.round(o.respondeu/o.parking*100); return '<span class="pk-n" title="'+esc(pkDica_(o))+'">'+fm(o.parking)+'</span><small class="pk-s" title="'+esc(pkDica_(o))+'">'+pr+'% voltaram</small>'; }
 function pkBloco(keys){ var o=pkSoma(EST&&EST.data,keys,null), dica='Conversas que os agentes estacionaram hoje aguardando o cliente responder (inclui o estacionamento automático por ociosidade)'+(o&&o.parking?' · '+pkDica_(o):'');
@@ -5711,7 +5714,7 @@ function pkCardPeriodo(card,dias){ pkCarregar(); var ds=(dias||[]).map(function(
   var P=pkPeriodo_(ds).tot, n=ds.length||1; return card('Parking','<span class="pk-cv">'+fm(P.parking)+'</span>',(P.parking?fm(Math.round(P.parking/n))+' por dia · '+Math.round(P.respondeu/P.parking*100)+'% voltaram':'nenhum no período'),'Conversas que os agentes estacionaram aguardando o cliente responder (inclui o estacionamento automático por ociosidade)'+(P.parking?' · '+pkDica_(P):'')); }
 function pkGrafico_(){ var datas=(window.__PK_DIAS||[]).slice().sort(); if(!datas.length||!PK.v)return '';
   var R=pkPeriodo_(datas), mx=Math.max.apply(null,R.por.map(function(x){return x.o.parking;}).concat([1])), W=1000, Hc=210, base=Hc-24, bw=Math.min(26,(W-40)/datas.length*0.6);
-  var cores=[['respondeu','#7c3aed','Respondeu e voltou'],['sem_resposta','#f59e0b','Sem resposta'],['fora_horario','#94a3b8','Fora do horário'],['aguardando','url(#pk-listra)','Sem desfecho registrado']];
+  var cores=[['respondeu','#7c3aed','Voltou e foi atendido'],['sem_resposta','#f59e0b','Sem resposta'],['fora_horario','#94a3b8','Fora do horário'],['aguardando','url(#pk-listra)','Aguardando o cliente']];
   var svg='<svg viewBox="0 0 '+W+' '+Hc+'" class="pk-svg" style="width:100%;height:auto;max-height:260px;display:block"><defs><pattern id="pk-listra" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="#e9d5ff"/><rect width="2.6" height="6" fill="#a78bfa"/></pattern></defs>';
   svg+='<line x1="20" x2="'+(W-10)+'" y1="'+base+'" y2="'+base+'" stroke="var(--bdr,#e5e7eb)"/>';
   R.por.forEach(function(x,i){ var cx=20+(i+0.5)*(W-30)/datas.length, y=base, o=x.o;
