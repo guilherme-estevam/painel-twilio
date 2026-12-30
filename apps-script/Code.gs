@@ -103,6 +103,7 @@ function doPost(e) {
     if (body.tipo === 'api_fech') { var rfe = salvarFechApi_(body); rfe.ms = Date.now() - t0; return json_(rfe); }   // fila às 20h e o que aconteceu com ela (eventos da API da Twilio)
     if (body.tipo === 'api_idle') { var rid = salvarIdle_(body); rid.ms = Date.now() - t0; return json_(rid); } // intervalos de Idle no 0800 (n8n API, homologação)
     if (body.tipo === 'prod_async') { var rpa = salvarProdAsync_(body); rpa.ms = Date.now() - t0; return json_(rpa); } // produção assíncrona com horário (régua do Painel Backlog)
+    if (body.tipo === 'parking') { var rpk = salvarParking_(body); rpk.ms = Date.now() - t0; return json_(rpk); }   // parking do Receptivo (Databricks)
     if (body.tipo === 'motivos') { var rmo = salvarMotivos_(body); rmo.ms = Date.now() - t0; return json_(rmo); } // Top 5 motivos (Receptivo, motivo do ticket)
     if (body.tipo === 'api_blocos') { var rab = apiSalvarBlocos_(body); rab.ms = Date.now() - t0; return json_(rab); }   // homologação: números da fila pela API da Twilio
     if (body.tipo === 'api_csat_ag') { var rcg = apiSalvarCsatAg_(body); rcg.ms = Date.now() - t0; return json_(rcg); }   // CSAT do 0800 por agente (pesquisa de voz)
@@ -1823,6 +1824,28 @@ function motAba_(nome, cols) {
   var ss = SpreadsheetApp.openById(HIST_SS_ID), sh = ss.getSheetByName(nome);
   if (!sh) { sh = ss.insertSheet(nome); sh.getRange(1, 1, 1, cols.length).setValues([cols]); sh.getRange('A:A').setNumberFormat('@'); }
   return sh;
+}
+// 29/12/2026: PARKING do Receptivo (conversas estacionadas aguardando o cliente responder; inclui o estacionamento automático por ociosidade).
+// Fonte: gold.twilio_parking_interactions (Databricks), mandada pelo n8n a cada hora: últimos 35 dias por dia e por hora.
+// Desfecho: respondeu (o cliente voltou), sem_resposta (encerrada sem o cliente responder), fora_horario, aguardando (ainda estacionada).
+var COL_PKD = ['data','fila_key','parking','conversas','respondeu','sem_resposta','fora_horario','aguardando'];
+var COL_PKH = ['data','fila_key','hora','parking','conversas','respondeu','sem_resposta','fora_horario','aguardando'];
+function salvarParking_(b) {
+  var n = function (v) { return Number(v) || 0; }, d = [], h = [], K = ['parking','conversas','respondeu','sem_resposta','fora_horario','aguardando'];
+  (b.linhas || []).forEach(function (r) { if (!r || !r.data || !r.fila_key) return; var base = [String(r.data).slice(0, 10), String(r.fila_key)], nums = K.map(function (k) { return n(r[k]); });
+    if (r.tipo === 'h') h.push(base.concat([n(r.hora)]).concat(nums)); else d.push(base.concat(nums)); });
+  var lim = Utilities.formatDate(new Date(Date.now() - 400 * 864e5), 'America/Sao_Paulo', 'yyyy-MM-dd');
+  if (d.length) motGravar_('parking_dia', COL_PKD, d, null);
+  if (h.length) motGravar_('parking_hora', COL_PKH, h, function (x) { return x >= lim; });
+  try { CacheService.getScriptCache().remove('parking_v1'); } catch (e) {}
+  return { ok: true, api: 'parking', dias: d.length, horas: h.length };
+}
+function getParking() {
+  var c = CacheService.getScriptCache(), hit = null; try { hit = c.get('parking_v1'); } catch (e) {} if (hit) return hit;
+  var ler = function (nome, cols) { var sh = motAba_(nome, cols), V = sh.getDataRange().getValues(); return V.slice(1).filter(function (r) { return r[0]; }).map(function (r) { var o = {}; cols.forEach(function (k, i) { o[k] = (k === 'data') ? (r[i] instanceof Date ? Utilities.formatDate(r[i], 'America/Sao_Paulo', 'yyyy-MM-dd') : String(r[i]).slice(0, 10)) : (k === 'fila_key' ? String(r[i]) : (Number(r[i]) || 0)); }); return o; }); };
+  var s = JSON.stringify({ dia: ler('parking_dia', COL_PKD), hora: ler('parking_hora', COL_PKH) });
+  try { if (s.length < 95000) c.put('parking_v1', s, 300); } catch (e) {}
+  return s;
 }
 function motGravar_(nome, cols, novas, manter) {
   var sh = motAba_(nome, cols), V = sh.getDataRange().getValues(), datas = {};
