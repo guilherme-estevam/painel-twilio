@@ -103,6 +103,7 @@ function doPost(e) {
     if (body.tipo === 'api_fech') { var rfe = salvarFechApi_(body); rfe.ms = Date.now() - t0; return json_(rfe); }   // fila às 20h e o que aconteceu com ela (eventos da API da Twilio)
     if (body.tipo === 'api_idle') { var rid = salvarIdle_(body); rid.ms = Date.now() - t0; return json_(rid); } // intervalos de Idle no 0800 (n8n API, homologação)
     if (body.tipo === 'prod_async') { var rpa = salvarProdAsync_(body); rpa.ms = Date.now() - t0; return json_(rpa); } // produção assíncrona com horário (régua do Painel Backlog)
+    if (body.tipo === 'parking_agente') { var rpa = salvarParkingAgente_(body); rpa.ms = Date.now() - t0; return json_(rpa); }   // parking por agente (Databricks + API da Twilio)
     if (body.tipo === 'parking') { var rpk = salvarParking_(body); rpk.ms = Date.now() - t0; return json_(rpk); }   // parking do Receptivo (Databricks)
     if (body.tipo === 'motivos') { var rmo = salvarMotivos_(body); rmo.ms = Date.now() - t0; return json_(rmo); } // Top 5 motivos (Receptivo, motivo do ticket)
     if (body.tipo === 'api_blocos') { var rab = apiSalvarBlocos_(body); rab.ms = Date.now() - t0; return json_(rab); }   // homologação: números da fila pela API da Twilio
@@ -1840,10 +1841,25 @@ function salvarParking_(b) {
   try { CacheService.getScriptCache().remove('parking_v1'); } catch (e) {}
   return { ok: true, api: 'parking', dias: d.length, horas: h.length };
 }
+// 30/12/2026: parking por agente. O n8n cruza cada parking (Databricks) com a reserva encerrada no mesmo segundo na API da Twilio:
+// o agente da reserva é quem estacionou (ou, no automático por ociosidade, quem estava com a conversa).
+var COL_PKA = ['data','agente','hora','fila_key','parking'];
+function salvarParkingAgente_(b) {
+  var n = function (v) { return Number(v) || 0; }, L = [], datas = {};
+  (b.datas || []).forEach(function (d) { datas[String(d).slice(0, 10)] = 1; });
+  (b.linhas || []).forEach(function (r) { if (!r || !r.data || !r.agente) return; var d = String(r.data).slice(0, 10); datas[d] = 1; L.push([d, String(r.agente).toLowerCase(), n(r.hora), String(r.fila_key || ''), n(r.parking)]); });
+  var sh = motAba_('parking_agente', COL_PKA), V = sh.getDataRange().getValues();
+  var fica = V.slice(1).filter(function (r) { var d = r[0] instanceof Date ? Utilities.formatDate(r[0], 'America/Sao_Paulo', 'yyyy-MM-dd') : String(r[0]).slice(0, 10); r[0] = d; return d && !datas[d]; });
+  var tudo = fica.concat(L); sh.getRange(2, 1, Math.max(1, sh.getMaxRows() - 1), COL_PKA.length).clearContent();
+  if (tudo.length) { if (sh.getMaxRows() < tudo.length + 1) sh.insertRowsAfter(sh.getMaxRows(), tudo.length + 1 - sh.getMaxRows()); sh.getRange(2, 1, tudo.length, 1).setNumberFormat('@'); sh.getRange(2, 1, tudo.length, COL_PKA.length).setValues(tudo); }
+  try { CacheService.getScriptCache().remove('parking_v1'); } catch (e) {}
+  return { ok: true, api: 'parking_agente', dias: Object.keys(datas).length, linhas: L.length };
+}
 function getParking() {
   var c = CacheService.getScriptCache(), hit = null; try { hit = c.get('parking_v1'); } catch (e) {} if (hit) return hit;
-  var ler = function (nome, cols) { var sh = motAba_(nome, cols), V = sh.getDataRange().getValues(); return V.slice(1).filter(function (r) { return r[0]; }).map(function (r) { var o = {}; cols.forEach(function (k, i) { o[k] = (k === 'data') ? (r[i] instanceof Date ? Utilities.formatDate(r[i], 'America/Sao_Paulo', 'yyyy-MM-dd') : String(r[i]).slice(0, 10)) : (k === 'fila_key' ? String(r[i]) : (Number(r[i]) || 0)); }); return o; }); };
-  var s = JSON.stringify({ dia: ler('parking_dia', COL_PKD), hora: ler('parking_hora', COL_PKH) });
+  var ler = function (nome, cols) { var sh = motAba_(nome, cols), V = sh.getDataRange().getValues(); return V.slice(1).filter(function (r) { return r[0]; }).map(function (r) { var o = {}; cols.forEach(function (k, i) { o[k] = (k === 'data') ? (r[i] instanceof Date ? Utilities.formatDate(r[i], 'America/Sao_Paulo', 'yyyy-MM-dd') : String(r[i]).slice(0, 10)) : ((k === 'fila_key' || k === 'agente') ? String(r[i]) : (Number(r[i]) || 0)); }); return o; }); };
+  var ag = []; try { ag = ler('parking_agente', COL_PKA); } catch (e) {}
+  var s = JSON.stringify({ dia: ler('parking_dia', COL_PKD), hora: ler('parking_hora', COL_PKH), agente: ag });
   try { if (s.length < 95000) c.put('parking_v1', s, 300); } catch (e) {}
   return s;
 }
