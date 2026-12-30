@@ -5717,9 +5717,10 @@ function pkGrafico_(){ var datas=(window.__PK_DIAS||[]).slice().sort(); if(!data
   var cores=[['respondeu','#7c3aed','Voltou e foi atendido'],['sem_resposta','#f59e0b','Sem resposta'],['fora_horario','#94a3b8','Fora do horário'],['aguardando','url(#pk-listra)','Aguardando o cliente']];
   var svg='<svg viewBox="0 0 '+W+' '+Hc+'" class="pk-svg" style="width:100%;height:auto;max-height:260px;display:block"><defs><pattern id="pk-listra" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="#e9d5ff"/><rect width="2.6" height="6" fill="#a78bfa"/></pattern></defs>';
   svg+='<line x1="20" x2="'+(W-10)+'" y1="'+base+'" y2="'+base+'" stroke="var(--bdr,#e5e7eb)"/>';
-  R.por.forEach(function(x,i){ var cx=20+(i+0.5)*(W-30)/datas.length, y=base, o=x.o;
-    cores.forEach(function(c){ var v=o[c[0]]||0; if(!v)return; var hh=v/mx*(base-24); y-=hh; svg+='<rect x="'+(cx-bw/2)+'" y="'+y+'" width="'+bw+'" height="'+hh+'" fill="'+c[1]+'" rx="2"><title>'+dataLonga(x.data)+' · '+c[2]+': '+fm(v)+'</title></rect>'; });
-    if(o.parking)svg+='<text x="'+cx+'" y="'+(y-4)+'" text-anchor="middle" font-size="10" font-weight="700" fill="var(--ink,#111827)">'+fm(o.parking)+'</text>';
+  R.por.forEach(function(x,i){ var cx=20+(i+0.5)*(W-30)/datas.length, y=base, o=x.o, colW=(W-30)/datas.length;
+    svg+='<g class="pk-dia" onmouseenter="pkTip(event,\''+x.data+'\')" onmousemove="ocTipMove(event)" onmouseleave="ocTipOff()"><rect x="'+(cx-colW/2)+'" y="0" width="'+colW+'" height="'+base+'" fill="transparent"/>';
+    cores.forEach(function(c){ var v=o[c[0]]||0; if(!v)return; var hh=v/mx*(base-24); y-=hh; svg+='<rect x="'+(cx-bw/2)+'" y="'+y+'" width="'+bw+'" height="'+hh+'" fill="'+c[1]+'" rx="2"/>'; });
+    if(o.parking)svg+='<text x="'+cx+'" y="'+(y-4)+'" text-anchor="middle" font-size="10" font-weight="700" fill="var(--ink,#111827)">'+fm(o.parking)+'</text>'; svg+='</g>';
     var p=x.data.split('-'); svg+='<text x="'+cx+'" y="'+(Hc-8)+'" text-anchor="middle" font-size="9.5" fill="var(--mut,#6b7280)">'+p[2]+'/'+p[1]+'</text>'; });
   svg+='</svg>';
   var leg=cores.map(function(c){ return '<span><i class="pk-sw" style="background:'+(c[0]==='aguardando'?'repeating-linear-gradient(45deg,#a78bfa 0 2.5px,#e9d5ff 2.5px 6px)':c[1])+'"></i>'+c[2]+'</span>'; }).join('');
@@ -5751,6 +5752,38 @@ function pkAgCel(data,a){ pkCarregar(); if(!PK.v)return '<span class="tw-dim">�
   if(typeof hdRetTh==='function'){ var a3=hdRetTh; hdRetTh=function(aba,data){ return a3.apply(this,arguments)+(aba==='Receptivo'?th:''); }; }
   if(typeof hdRetTd==='function'){ var a4=hdRetTd; hdRetTd=function(aba,data,a){ return a4.apply(this,arguments)+(aba==='Receptivo'?'<td>'+pkAgCel(data,a)+'</td>':''); }; }
 })();
+</script>
+<style>
+.pk-svg .pk-dia{transition:opacity .18s ease}
+.pk-svg:has(.pk-dia:hover) .pk-dia:not(:hover){opacity:.45}
+.oc-tip .pk-tx{font-size:11px;line-height:1.35;color:var(--mut,#6b7280);margin:-1px 0 7px 14px;max-width:270px;white-space:normal}
+.oc-tip .pk-sep{height:1px;background:var(--bdr,#e5e7eb);margin:8px 0 7px}
+.oc-tip .pk-sub{font-size:10.5px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--mut,#6b7280);margin-bottom:4px}
+</style>
+<script>
+/* 30/12/2026: card de detalhes do dia no gráfico Parking por Dia (Histórico), no mesmo card flutuante da Ocupação. */
+function pkFilaNome_(k){ k=String(k||''); if(/POS PAGAMENTO/i.test(k))return 'Pós-pagamento'; if(/\bPRE\b/i.test(k))return 'Pré'; if(/CARTOES/i.test(k))return 'Cartões';
+  return k.replace(/^SERVICE - RECEPTIVO - /i,'').toLowerCase().replace(/(^|\s)\S/g,function(c){return c.toUpperCase();}); }
+function pkTip(ev,d){ try{
+  var ks=(typeof pkKeysHist_==='function'?pkKeysHist_():[])||[], o=pkSoma(d,ks,null); if(!o||!o.parking){ ocTipOff(); return; }
+  var t=document.getElementById('oc-tip'); if(!t){ t=document.createElement('div'); t.id='oc-tip'; t.className='oc-tip'; document.body.appendChild(t); }
+  var pc=function(v){ return o.parking?Math.round(v/o.parking*100)+'%':'—'; };
+  var hoje=new Date().toLocaleDateString('sv-SE',{timeZone:'America/Sao_Paulo'});
+  var cat=[['respondeu','#7c3aed','Voltou e foi atendido','O cliente respondeu e a conversa voltou para um agente.'],
+           ['sem_resposta','#f59e0b','Sem resposta','O cliente não respondeu: a conversa foi encerrada por inatividade, depois dos lembretes automáticos.'],
+           ['fora_horario','#94a3b8','Fora do horário','O cliente respondeu com as filas fechadas e recebeu a resposta automática.'],
+           ['aguardando','#a78bfa','Aguardando o cliente','Ainda estacionadas, esperando o cliente responder. A partir do dia seguinte, quem não voltou passa para Sem resposta.']];
+  var html='<div style="min-width:240px;max-width:300px"><div class="hct-t">'+dataLonga(d)+(d===hoje?' · parcial':'')+'</div>'
+    +'<div class="hct-l"><span>Conversas estacionadas</span><b>'+fm(o.parking)+'</b></div><div class="pk-sep"></div>';
+  cat.forEach(function(c){ var v=Number(o[c[0]])||0; if(!v&&(c[0]==='aguardando'||c[0]==='fora_horario'))return;
+    html+='<div class="hct-l"><span><i style="background:'+c[1]+'"></i>'+c[2]+'</span><b>'+fm(v)+' · '+pc(v)+'</b></div><div class="pk-tx">'+c[3]+'</div>'; });
+  var fk={}; ((PK.v&&PK.v.dia)||[]).forEach(function(r){ if(r.data===d&&(!ks.length||ks.indexOf(r.fila_key)>=0))fk[r.fila_key]=1; });
+  var fl=Object.keys(fk).map(function(k){ var s=pkSoma(d,[k],null)||{}; return [pkFilaNome_(k),Number(s.parking)||0]; }).filter(function(x){return x[1];}).sort(function(a,b){return b[1]-a[1];});
+  if(fl.length>1){ html+='<div class="pk-sep"></div><div class="pk-sub">Por fila</div>'+fl.map(function(x){ return '<div class="hct-l"><span>'+esc(x[0])+'</span><b>'+fm(x[1])+'</b></div>'; }).join(''); }
+  var pico=null; for(var hh=0;hh<24;hh++){ var s=pkSoma(d,ks,hh); if(s&&s.parking&&(!pico||s.parking>pico[1]))pico=[hh,s.parking]; }
+  if(pico)html+='<div class="pk-sep"></div><div class="hct-l"><span>Hora com mais estacionamentos</span><b>'+pico[0]+'h · '+fm(pico[1])+'</b></div>';
+  t.innerHTML=html+'</div>'; t.style.display='block'; ocTipMove(ev);
+} catch(e){ ocTipOff(); } }
 </script>
 </body>
 </html>
