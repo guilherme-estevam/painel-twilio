@@ -17,6 +17,7 @@ Painel web para acompanhar, hora a hora, as filas de atendimento de uma central 
 - **Mapa de filas configurável** (engrenagem do painel): cada fila vai para uma aba (ou é ignorada); fila nova aparece sozinha em Demais Filas com aviso.
 - Tema claro/escuro, animações curtas (respeitando quem prefere menos movimento) e layout sem rolagem lateral.
 - **Ocupação do Receptivo unificada**: ocupação (tempo com pelo menos 1 conversa) e slots preenchidos (quanto da capacidade de atendimento simultâneo foi usada) no mesmo card, com o agente médio em slots, a distribuição do tempo com 0, 1, 2 e 3 ou mais conversas, a separação concierge × WhatsApp e um gráfico por hora ou meia hora com as duas barras.
+- **Parking do Receptivo**: conversas que os agentes estacionaram aguardando o cliente responder (inclui o estacionamento automático por ociosidade), no card de tempos do dia, na Visão por Hora e no Histórico (resumo do período, gráfico "Parking por Dia" com o desfecho, tabela por dia e modal do dia).
 
 ## De onde vêm os dados
 
@@ -62,6 +63,7 @@ Os JSON dos workflows n8n não foram publicados, porque carregam credenciais, o 
 - **Produção no Idle**: cada ticket tratado no assíncrono conta quando o horário da ação cai dentro de um intervalo de Idle do agente (medição minuto a minuto).
 - **Slots preenchidos**: soma do tempo de cada conversa aberta ÷ (tempo em Disponível ou Pós × slots que o agente tinha naquele momento). Os slots vêm dos eventos de mudança de capacidade da Twilio ao longo do dia; conversas além dos slots não passam de 100% e contas de administração ficam de fora. O cálculo roda logo depois da rodada principal de cada hora, para ocupação e slots chegarem juntos e com as mesmas horas fechadas.
 - **Motivo do atendimento**: no chat, o motivo do ticket da conversa; quando a conversa trata de um ticket que já existia, vale o ticket em que o agente registrou o atendimento. Na voz, que não guarda ticket, vale o ticket do mesmo cliente em que o atendimento da ligação foi registrado (de 5 min antes a 60 min depois do início) e, na falta dele, o ticket com motivo aberto mais perto da ligação. Tickets sem motivo, como o automático aberto na chegada da ligação e depois mesclado, não contam.
+- **Parking**: cada estacionamento conta uma vez, pela hora em que foi feito, na fila da conversa. O desfecho separa quem respondeu e voltou para a fila, quem não respondeu, o encerrado fora do horário e o que ainda não tem desfecho registrado. Vem do lakehouse a cada hora, com os últimos 35 dias recalculados em cada rodada.
 
 ## Estrutura
 
